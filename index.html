@@ -33,7 +33,7 @@ input, textarea { font-family: inherit; -webkit-user-select: text; user-select: 
 .glass { background: rgba(255,255,255,.52); border: 1.5px solid rgba(255,255,255,.85); box-shadow: 0 10px 30px rgba(120,95,190,.12), inset 0 1px 0 rgba(255,255,255,.9); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 button { font-family: inherit; border: none; background: none; color: inherit; cursor: pointer; touch-action: manipulation; }
 
-.top { padding: 0 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.top { padding: 0 22px; min-height: 40px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .top small { display: block; font-size: 10.5px; font-weight: 700; color: var(--pt); }
 .top h1 { font-size: 22px; font-weight: 800; letter-spacing: -.6px; margin-top: 2px; }
 .tr { display: flex; gap: 8px; align-items: center; flex: none; }
@@ -146,7 +146,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 <div class="bg"></div>
 <div class="app">
   <header class="top">
-    <div><small>25구역 어머니회</small><h1 id="title">출석</h1></div>
+    <div><small>25구역 어머니회</small></div>
     <div class="tr">
       <label class="date glass" id="dateBox"><span id="dateText"></span><input type="date" id="dateInput"></label>
       <button class="pen glass" id="penBtn" data-act="roster" aria-label="명단"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
@@ -523,12 +523,10 @@ function renderLog() {
 }
 
 // ── 화면 전환 ──
-const TITLES = { att: '출석', rep: '발표', log: '기록', share: '공유' };
 function go(t) {
   tab = t;
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
-  $('title').textContent = TITLES[t];
   $('penBtn').hidden = t !== 'att';
   $('dateBox').hidden = t === 'log';
   if (t === 'att') layoutBouquet();
