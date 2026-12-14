@@ -383,12 +383,13 @@ $('newG').querySelectorAll('button').forEach(b => b.onclick = () => $('newG').qu
 $('newName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMember(); } });
 
 // ── 발표 ──
+const spaced = t => t.length === 2 ? t.split('').join(' ') : t;
 function svg(name, color) { return `<svg viewBox="0 0 24 24" stroke="${color}">${ICONS[name]}</svg>`; }
 function renderTiles() {
   const m = rec().m;
   $('tiles').innerHTML = ITEMS.map(it => {
     const has = (m[it.key] || '').trim() ? ' has' : '';
-    return `<button class="tile glass${it.wide ? ' w' : ''}${has}" data-k="${it.key}" style="background:${it.tint};--c:${it.color}"><span class="dot">${svg(it.icon, it.color)}</span><span class="k">${it.label}</span></button>`;
+    return `<button class="tile glass${it.wide ? ' w' : ''}${has}" data-k="${it.key}" style="background:${it.tint};--c:${it.color}"><span class="dot">${svg(it.icon, it.color)}</span><span class="k">${spaced(it.label)}</span></button>`;
   }).join('');
   $('tiles').querySelectorAll('.tile').forEach(t => t.onclick = () => openSheet(t.dataset.k));
   prepareShare();
@@ -396,7 +397,7 @@ function renderTiles() {
 function openSheet(k) {
   sheetKey = k;
   const it = ITEMS.find(i => i.key === k);
-  $('sheetHd').innerHTML = `<span class="dot" style="background:${it.solid}">${svg(it.icon, it.color)}</span>${it.label}`;
+  $('sheetHd').innerHTML = `<span class="dot" style="background:${it.solid}">${svg(it.icon, it.color)}</span>${spaced(it.label)}`;
   $('sheetMemo').value = rec().m[k] || '';
   openPanel('sheet');
 }
@@ -474,7 +475,6 @@ function drawReport(th = THEMES[THEME]) {
   ctx.fillStyle = th.head; ctx.fillRect(X, top + th.topH, TW, TH);
   ctx.fillStyle = th.title; ctx.font = f(800, 52); ctx.fillText(reportTitle(), X + 30, top + th.topH + TH / 2 + 18);
   let y = top + th.topH + TH;
-  const spaced = t => t.length === 2 ? t.split('').join(' ') : t;
   rows.forEach((r, i) => {
     if (th.zebra && i % 2) { ctx.fillStyle = th.zebra; ctx.fillRect(X, y, TW, r.h); }
     ctx.fillStyle = th.label; ctx.fillRect(X, y, LW, r.h);
