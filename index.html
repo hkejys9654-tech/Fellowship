@@ -131,9 +131,15 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .sheet .done { width: 100%; height: 56px; border-radius: 18px; font-size: calc(13px * var(--fs)); font-weight: 800; color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); box-shadow: 0 8px 18px rgba(130,105,205,.3); flex: none; }
 
 /* 발표 시트 */
-.memo { margin-top: 16px; width: 100%; min-height: 200px; border-radius: 18px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 14px 16px; font-size: calc(12.5px * var(--fs)); line-height: 1.55; color: var(--ink); resize: none; outline: none; margin-bottom: 14px; display: block; }
-.memo:focus { border-color: #B9A6EC; box-shadow: 0 0 0 4px rgba(185,166,236,.2); }
-.memo::placeholder { color: #c3bbd8; }
+.ents { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.ent { display: flex; gap: 8px; align-items: flex-start; }
+.ent select { flex: none; width: 84px; height: 44px; border-radius: 14px; border: 1.5px solid #E3DAF7; padding: 0 22px 0 12px; font-family: inherit; font-size: calc(12.5px * var(--fs)); font-weight: 700; color: var(--ink); outline: none; -webkit-appearance: none; appearance: none;
+  background: rgba(255,255,255,.95) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolyline points='6,9 12,15 18,9' fill='none' stroke='%23b3a8d3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center / 12px; }
+.ent select.empty { color: #c3bbd8; }
+.ent textarea { flex: 1; min-width: 0; min-height: 44px; border-radius: 14px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 11px 14px; font-size: calc(12.5px * var(--fs)); line-height: 1.45; color: var(--ink); resize: none; outline: none; overflow: hidden; display: block; word-break: keep-all; overflow-wrap: anywhere; }
+.ent select:focus, .ent textarea:focus { border-color: #B9A6EC; box-shadow: 0 0 0 4px rgba(185,166,236,.18); }
+.ent textarea::placeholder { color: #c3bbd8; }
+.addrow { width: 100%; height: 44px; border-radius: 14px; border: 1.5px dashed #CFC2F2; background: rgba(255,255,255,.5); color: #8D75D6; font-weight: 800; font-size: calc(12.5px * var(--fs)); margin: 10px 0 14px; }
 
 /* 명단 시트 */
 .mlist { margin: 14px 0 6px; display: flex; flex-direction: column; gap: 8px; }
@@ -211,7 +217,8 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
   <div class="bd" data-act="close"></div>
   <div class="panel glass">
     <div class="hd" id="sheetHd"></div>
-    <textarea class="memo" id="sheetMemo" placeholder="내용"></textarea>
+    <div class="ents" id="ents"></div>
+    <button class="addrow" data-act="addrow">+ 추가</button>
     <button class="done" data-act="close">완료</button>
   </div>
 </div>
@@ -263,6 +270,19 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 let db = { v: 2, members: null, rec: {} };
 try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && s.rec) db = Object.assign(db, s); } catch (e) {}
 if (!Array.isArray(db.members) || !db.members.length) db.members = DEFAULT_MEMBERS.map(m => ({ ...m }));
+// 예전 방식(날짜별 메모)을 달별 발표 줄로 옮김
+function migrate(d) {
+  d.rep = d.rep && typeof d.rep === 'object' ? d.rep : {};
+  Object.entries(d.rec || {}).forEach(([k, r]) => {
+    if (!r || !r.m) return;
+    const b = d.rep[k.slice(0, 7)] = d.rep[k.slice(0, 7)] || {};
+    Object.entries(r.m).forEach(([key, txt]) => String(txt || '').split('\n').map(x => x.trim()).filter(Boolean).forEach(t => (b[key] = b[key] || []).push({ d: '', t })));
+    delete r.m;
+    if (!r.p || !r.p.length) delete d.rec[k];
+  });
+  return d;
+}
+migrate(db);
 db.v = 2;
 db.settings = Object.assign({ fs: 3 }, db.settings || {});
 const FS = { 1: .86, 2: .93, 3: 1, 4: 1.1, 5: 1.22 };
@@ -285,10 +305,19 @@ let cur = toKey(new Date());
 let tab = 'att';
 let sheetKey = null;
 
-function rec(k = cur) { const r = db.rec[k] || {}; return { p: r.p || [], m: r.m || {} }; }
+function rec(k = cur) { const r = db.rec[k] || {}; return { p: r.p || [] }; }
+const ymOf = k => k.slice(0, 7);
+const repOf = (k = cur) => db.rep[ymOf(k)] || {};
+function setEntries(key, list) {
+  const ym = ymOf(cur), b = db.rep[ym] = db.rep[ym] || {};
+  if (list.length) b[key] = list; else delete b[key];
+  if (!Object.keys(b).length) delete db.rep[ym];
+  persist();
+}
+const dayLabel = d => { const x = fromKey(cur), dt = new Date(x.getFullYear(), x.getMonth(), d); return `${d}(${WD[dt.getDay()]})`; };
 function update(fn) {
   const r = rec(); fn(r);
-  const empty = !r.p.length && !Object.values(r.m).some(v => v && v.trim());
+  const empty = !r.p.length;
   if (empty) delete db.rec[cur]; else db.rec[cur] = r;
   persist();
 }
@@ -417,9 +446,9 @@ $('newName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preve
 const spaced = t => t.length === 2 ? t.split('').join(' ') : t;
 function svg(name, color) { return `<svg viewBox="0 0 24 24" stroke="${color}">${ICONS[name]}</svg>`; }
 function renderTiles() {
-  const m = rec().m;
+  const m = repOf();
   $('tiles').innerHTML = ITEMS.map(it => {
-    const has = (m[it.key] || '').trim() ? ' has' : '';
+    const has = (m[it.key] || []).length ? ' has' : '';
     return `<button class="tile glass${it.wide ? ' w' : ''}${has}" data-k="${it.key}" style="background:${it.tint};--c:${it.color}"><span class="dot">${svg(it.icon, it.color)}</span><span class="k">${spaced(it.label)}</span></button>`;
   }).join('');
   $('tiles').querySelectorAll('.tile').forEach(t => t.onclick = () => openSheet(t.dataset.k));
@@ -429,10 +458,39 @@ function openSheet(k) {
   sheetKey = k;
   const it = ITEMS.find(i => i.key === k);
   $('sheetHd').innerHTML = `<span class="dot" style="background:${it.solid}">${svg(it.icon, it.color)}</span>${spaced(it.label)}`;
-  $('sheetMemo').value = rec().m[k] || '';
+  const rows = (repOf()[k] || []).slice();
+  while (rows.length < 3) rows.push({ d: '', t: '' });
+  $('ents').innerHTML = '';
+  rows.forEach(e => addEnt(e));
   openPanel('sheet');
+  $('ents').querySelectorAll('textarea').forEach(grow);
 }
-$('sheetMemo').addEventListener('input', e => update(r => { const v = e.target.value; if (v.trim()) r.m[sheetKey] = v; else delete r.m[sheetKey]; }));
+function dayOpts(sel) {
+  const x = fromKey(cur), last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate();
+  let h = '<option value="">날짜</option>';
+  for (let i = 1; i <= last; i++) h += `<option value="${i}"${+sel === i ? ' selected' : ''}>${dayLabel(i)}</option>`;
+  return h;
+}
+function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 3 + 'px'; }
+function saveEnts() {
+  const list = [...$('ents').querySelectorAll('.ent')].map(r => ({ d: +r.querySelector('select').value || '', t: r.querySelector('textarea').value.trim() })).filter(e => e.t);
+  setEntries(sheetKey, list);
+}
+function addEnt(e = { d: '', t: '' }, focus) {
+  const row = document.createElement('div'); row.className = 'ent';
+  row.innerHTML = `<select class="${e.d ? '' : 'empty'}">${dayOpts(e.d)}</select><textarea rows="1" placeholder="내용" enterkeyhint="next">${esc(e.t)}</textarea>`;
+  const sel = row.querySelector('select'), ta = row.querySelector('textarea');
+  sel.onchange = () => { sel.classList.toggle('empty', !sel.value); saveEnts(); };
+  ta.oninput = () => { grow(ta); saveEnts(); };
+  ta.onkeydown = ev => {
+    if (ev.key !== 'Enter' || ev.isComposing) return;
+    ev.preventDefault();
+    const next = row.nextElementSibling;
+    if (next) next.querySelector('textarea').focus(); else addEnt(undefined, true);
+  };
+  $('ents').appendChild(row);
+  if (focus) { grow(ta); ta.focus(); const pn = $('sheet').querySelector('.panel'); pn.scrollTop = pn.scrollHeight; }
+}
 
 function openPanel(id) { $(id).classList.add('on'); document.body.style.overflow = 'hidden'; vv(); }
 function closePanel(id) { document.activeElement && document.activeElement.blur && document.activeElement.blur(); $(id).classList.remove('on'); document.body.style.overflow = ''; }
@@ -441,10 +499,10 @@ function closePanel(id) { document.activeElement && document.activeElement.blur 
 const ZO = '25조';
 const reportTitle = () => `${ZO} ${fromKey(cur).getMonth() + 1}월`;
 function reportText() {
-  const m = rec().m, lines = [`⭐ ${reportTitle()}`];
+  const m = repOf(), lines = [`⭐ ${reportTitle()}`];
   ITEMS.forEach(it => {
     lines.push('', `■ ${it.label}`);
-    (m[it.key] || '').split('\n').forEach(l => { if (l.trim()) lines.push(l.trim()); });
+    (m[it.key] || []).forEach(e => lines.push(`• ${e.d ? dayLabel(e.d) + ' ' : ''}${e.t}`));
   });
   return lines.join('\n');
 }
@@ -491,10 +549,11 @@ const THEMES = {
 };
 let THEME = 'A';
 function drawReport(th = THEMES[THEME]) {
-  const m = rec().m, W = 1080, X = 40, TW = W - X * 2, LW = 170, PADY = 28, LH = 50, MINH = 96, TH = 104;
+  const m = repOf(), W = 1080, X = 40, TW = W - X * 2, LW = 170, PADY = 28, LH = 50, MINH = 96, TH = 104, IND = 26;
   const mc = document.createElement('canvas').getContext('2d'); mc.font = f(500, 33);
   const rows = ITEMS.map(it => {
-    const lines = wrap(mc, m[it.key], TW - LW - 56);
+    const lines = [];
+    (m[it.key] || []).forEach(e => wrap(mc, `${e.d ? dayLabel(e.d) + ' ' : ''}${e.t}`, TW - LW - 56 - IND).forEach((t, j) => lines.push({ t, first: j === 0 })));
     return { it, lines, h: Math.max(MINH, lines.length * LH + PADY * 2 - 12) };
   });
   const top = 40, tableH = th.topH + TH + rows.reduce((a, r) => a + r.h, 0), H = top + tableH + 40;
@@ -514,7 +573,11 @@ function drawReport(th = THEMES[THEME]) {
     ctx.fillText(spaced(r.it.label), X + LW / 2, y + r.h / 2 + 11); ctx.textAlign = 'left';
     ctx.fillStyle = '#1f1f1a'; ctx.font = f(500, 33);
     const startY = y + (r.h - (r.lines.length * LH - 12)) / 2 + 25;
-    r.lines.forEach((t, j) => ctx.fillText(t, X + LW + 28, startY + j * LH));
+    r.lines.forEach((l, j) => {
+      const by = startY + j * LH;
+      if (l.first) { ctx.beginPath(); ctx.arc(X + LW + 34, by - 11, 4.5, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillText(l.t, X + LW + 28 + IND, by);
+    });
     y += r.h;
   });
   ctx.fillStyle = th.line; ctx.fillRect(X + LW, top + th.topH + TH, 2, y - (top + th.topH + TH));
@@ -524,7 +587,7 @@ function drawReport(th = THEMES[THEME]) {
 }
 // 이미지는 미리 만들어 두고, 버튼을 누르면 바로 공유창(카톡 등)을 띄움
 let shareCache = { sig: '', file: null, url: '' };
-const shareSig = () => cur + '|' + JSON.stringify(rec().m);
+const shareSig = () => ymOf(cur) + '|' + JSON.stringify(repOf());
 async function prepareShare() {
   const sig = shareSig();
   if (shareCache.sig === sig && shareCache.file) return shareCache.file;
@@ -591,6 +654,8 @@ $('importFile').addEventListener('change', async e => {
   try {
     const j = JSON.parse(await f.text()), d = j.db || j;
     if (!d || typeof d.rec !== 'object') throw new Error('bad');
+    migrate(d);
+    Object.entries(d.rep).forEach(([ym, b]) => { if (/^\d{4}-\d{2}$/.test(ym) && b && typeof b === 'object') db.rep[ym] = Object.assign(db.rep[ym] || {}, b); });
     Object.entries(d.rec).forEach(([k, v]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v) db.rec[k] = v; });
     if (Array.isArray(d.members)) d.members.forEach(m => {
       if (!m || !m.name) return;
@@ -638,6 +703,7 @@ document.addEventListener('click', e => {
   if (act === 'export') exportBackup(a);
   if (act === 'import') $('importFile').click();
   if (act === 'close') { closePanel('sheet'); renderTiles(); }
+  if (act === 'addrow') addEnt(undefined, true);
   if (act === 'roster') { renderRoster(); openPanel('roster'); }
   if (act === 'add') addMember();
   if (act === 'rclose') { const nv = $('newName').value.trim(); if (nv) addMember(); closePanel('roster'); $('newName').value = ''; sortMembers(); persist(); layoutBouquet(); }
