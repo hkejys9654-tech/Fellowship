@@ -438,47 +438,37 @@ function wrap(ctx, text, maxW) {
   return out;
 }
 
+// 공유 이미지: 다른 조와 같은 발표 기본 틀 (카키 제목줄 + 회색 표)
 function drawReport() {
-  const m = rec().m, W = 1080, X = 56, CW = W - X * 2, LW = 250, PADY = 34, LH = 52, MINH = 116, TH = 150;
+  const m = rec().m, W = 1080, X = 40, TW = W - X * 2, LW = 170, PADY = 28, LH = 50, MINH = 96, TH = 104, TOPLINE = 10;
   const mc = document.createElement('canvas').getContext('2d'); mc.font = f(500, 33);
   const rows = ITEMS.map(it => {
-    const lines = wrap(mc, m[it.key], CW - LW - 72);
-    return { it, lines, h: Math.max(MINH, lines.length * LH + PADY * 2 - 14) };
+    const lines = wrap(mc, m[it.key], TW - LW - 56);
+    return { it, lines, h: Math.max(MINH, lines.length * LH + PADY * 2 - 12) };
   });
-  const top = 80, H = top + TH + rows.reduce((a, r) => a + r.h, 0) + 90;
+  const top = 40, tableH = TOPLINE + TH + rows.reduce((a, r) => a + r.h, 0), H = top + tableH + 40;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#EFE9FC'); bg.addColorStop(1, '#E9E1FA');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  blob(ctx, 60, 60, 520, 'rgba(211,195,246,.95)');
-  blob(ctx, W, H * .45, 480, 'rgba(246,210,228,.8)');
-  blob(ctx, 160, H, 520, 'rgba(207,237,226,.85)');
-
-  // 카드
-  const cardH = TH + rows.reduce((a, r) => a + r.h, 0);
-  ctx.save(); ctx.shadowColor = 'rgba(110,85,180,.18)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
-  rr(ctx, X, top, CW, cardH, 40); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill(); ctx.restore();
-  ctx.save(); rr(ctx, X, top, CW, cardH, 40); ctx.clip();
-  // 제목 띠
-  const tg = ctx.createLinearGradient(X, top, X + CW, top + TH); tg.addColorStop(0, '#C9B8F3'); tg.addColorStop(1, '#9C85DC');
-  ctx.fillStyle = tg; ctx.fillRect(X, top, CW, TH);
-  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.arc(X + CW - 60, top + 10, 120, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.font = f(800, 62); ctx.fillText(reportTitle(), X + 56, top + TH / 2 + 22);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  // 윗줄 + 제목줄
+  ctx.fillStyle = '#2b2b2b'; ctx.fillRect(X, top, TW, TOPLINE);
+  ctx.fillStyle = '#E8E9BF'; ctx.fillRect(X, top + TOPLINE, TW, TH);
+  ctx.fillStyle = '#111'; ctx.font = f(800, 52); ctx.fillText(reportTitle(), X + 28, top + TOPLINE + TH / 2 + 18);
   // 줄
-  let y = top + TH;
-  rows.forEach((r, i) => {
-    ctx.fillStyle = r.it.solid; ctx.fillRect(X, y, LW, r.h);
-    if (i) { ctx.fillStyle = '#E6DEF8'; ctx.fillRect(X, y, CW, 2); }
-    ctx.fillStyle = r.it.color; ctx.beginPath(); ctx.arc(X + 40, y + r.h / 2, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#3d3358'; ctx.font = f(800, 34); ctx.textAlign = 'center'; ctx.fillText(r.it.label, X + LW / 2 + 12, y + r.h / 2 + 12); ctx.textAlign = 'left';
-    ctx.fillStyle = '#3d3358'; ctx.font = f(500, 33);
-    const startY = y + (r.h - (r.lines.length * LH - 14)) / 2 + 26;
-    r.lines.forEach((t, j) => ctx.fillText(t, X + LW + 36, startY + j * LH));
+  let y = top + TOPLINE + TH;
+  const spaced = t => t.length === 2 ? t.split('').join(' ') : t;
+  rows.forEach(r => {
+    ctx.fillStyle = '#C4C4C4'; ctx.fillRect(X, y, TW, 2);
+    ctx.fillStyle = '#111'; ctx.font = f(800, 32); ctx.textAlign = 'center';
+    ctx.fillText(spaced(r.it.label), X + LW / 2, y + r.h / 2 + 11); ctx.textAlign = 'left';
+    ctx.font = f(500, 33);
+    const startY = y + (r.h - (r.lines.length * LH - 12)) / 2 + 25;
+    r.lines.forEach((t, j) => ctx.fillText(t, X + LW + 28, startY + j * LH));
     y += r.h;
   });
-  ctx.fillStyle = '#E6DEF8'; ctx.fillRect(X + LW, top + TH, 2, cardH - TH);
-  ctx.restore();
-  rr(ctx, X, top, CW, cardH, 40); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.stroke();
+  // 칸 나눔 + 바깥 테두리
+  ctx.fillStyle = '#C4C4C4'; ctx.fillRect(X + LW, top + TOPLINE + TH, 2, y - (top + TOPLINE + TH));
+  ctx.strokeStyle = '#8C8C8C'; ctx.lineWidth = 2; ctx.strokeRect(X + 1, top + 1, TW - 2, tableH - 2);
   return cv;
 }
 async function saveImage() {
