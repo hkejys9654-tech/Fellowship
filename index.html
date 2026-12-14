@@ -453,37 +453,42 @@ function wrap(ctx, text, maxW) {
   return out;
 }
 
-// 공유 이미지: 다른 조와 같은 발표 기본 틀 (카키 제목줄 + 회색 표)
-function drawReport() {
-  const m = rec().m, W = 1080, X = 40, TW = W - X * 2, LW = 170, PADY = 28, LH = 50, MINH = 96, TH = 104, TOPLINE = 10;
+// 공유 이미지: 다른 조와 같은 발표 기본 틀 (따뜻한 베이지 제목줄 + 표)
+const THEMES = {
+  A: { top: '#EFE2CC', topH: 0, head: '#EFE2CC', title: '#4B3A28', label: '#FBF6EE', labelInk: '#5B4632', line: '#EADFCD', outer: '#DCCBB2', radius: 0, zebra: null }
+};
+let THEME = 'A';
+function drawReport(th = THEMES[THEME]) {
+  const m = rec().m, W = 1080, X = 40, TW = W - X * 2, LW = 170, PADY = 28, LH = 50, MINH = 96, TH = 104;
   const mc = document.createElement('canvas').getContext('2d'); mc.font = f(500, 33);
   const rows = ITEMS.map(it => {
     const lines = wrap(mc, m[it.key], TW - LW - 56);
     return { it, lines, h: Math.max(MINH, lines.length * LH + PADY * 2 - 12) };
   });
-  const top = 40, tableH = TOPLINE + TH + rows.reduce((a, r) => a + r.h, 0), H = top + tableH + 40;
+  const top = 40, tableH = th.topH + TH + rows.reduce((a, r) => a + r.h, 0), H = top + tableH + 40;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-  // 윗줄 + 제목줄
-  ctx.fillStyle = '#2b2b2b'; ctx.fillRect(X, top, TW, TOPLINE);
-  ctx.fillStyle = '#E8E9BF'; ctx.fillRect(X, top + TOPLINE, TW, TH);
-  ctx.fillStyle = '#111'; ctx.font = f(800, 52); ctx.fillText(reportTitle(), X + 28, top + TOPLINE + TH / 2 + 18);
-  // 줄
-  let y = top + TOPLINE + TH;
+  ctx.save(); rr(ctx, X, top, TW, tableH, th.radius || 0.01); ctx.clip();
+  ctx.fillStyle = th.top; ctx.fillRect(X, top, TW, th.topH);
+  ctx.fillStyle = th.head; ctx.fillRect(X, top + th.topH, TW, TH);
+  ctx.fillStyle = th.title; ctx.font = f(800, 52); ctx.fillText(reportTitle(), X + 30, top + th.topH + TH / 2 + 18);
+  let y = top + th.topH + TH;
   const spaced = t => t.length === 2 ? t.split('').join(' ') : t;
-  rows.forEach(r => {
-    ctx.fillStyle = '#C4C4C4'; ctx.fillRect(X, y, TW, 2);
-    ctx.fillStyle = '#111'; ctx.font = f(800, 32); ctx.textAlign = 'center';
+  rows.forEach((r, i) => {
+    if (th.zebra && i % 2) { ctx.fillStyle = th.zebra; ctx.fillRect(X, y, TW, r.h); }
+    ctx.fillStyle = th.label; ctx.fillRect(X, y, LW, r.h);
+    ctx.fillStyle = th.line; ctx.fillRect(X, y, TW, 2);
+    ctx.fillStyle = th.labelInk; ctx.font = f(800, 32); ctx.textAlign = 'center';
     ctx.fillText(spaced(r.it.label), X + LW / 2, y + r.h / 2 + 11); ctx.textAlign = 'left';
-    ctx.font = f(500, 33);
+    ctx.fillStyle = '#2B241C'; ctx.font = f(500, 33);
     const startY = y + (r.h - (r.lines.length * LH - 12)) / 2 + 25;
     r.lines.forEach((t, j) => ctx.fillText(t, X + LW + 28, startY + j * LH));
     y += r.h;
   });
-  // 칸 나눔 + 바깥 테두리
-  ctx.fillStyle = '#C4C4C4'; ctx.fillRect(X + LW, top + TOPLINE + TH, 2, y - (top + TOPLINE + TH));
-  ctx.strokeStyle = '#8C8C8C'; ctx.lineWidth = 2; ctx.strokeRect(X + 1, top + 1, TW - 2, tableH - 2);
+  ctx.fillStyle = th.line; ctx.fillRect(X + LW, top + th.topH + TH, 2, y - (top + th.topH + TH));
+  ctx.restore();
+  rr(ctx, X + 1, top + 1, TW - 2, tableH - 2, th.radius || 0.01); ctx.strokeStyle = th.outer; ctx.lineWidth = 2; ctx.stroke();
   return cv;
 }
 // 이미지는 미리 만들어 두고, 버튼을 누르면 바로 공유창(카톡 등)을 띄움
