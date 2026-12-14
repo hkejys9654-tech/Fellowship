@@ -453,9 +453,9 @@ function wrap(ctx, text, maxW) {
   return out;
 }
 
-// 공유 이미지: 다른 조와 같은 발표 기본 틀 (따뜻한 베이지 제목줄 + 표)
+// 공유 이미지: 다른 조와 같은 발표 기본 틀 (카키 제목줄 + 같은 계열 선)
 const THEMES = {
-  A: { top: '#EFE2CC', topH: 0, head: '#EFE2CC', title: '#4B3A28', label: '#FBF6EE', labelInk: '#5B4632', line: '#EADFCD', outer: '#DCCBB2', radius: 0, zebra: null }
+  A: { top: '#E8E9BF', topH: 0, head: '#E8E9BF', title: '#2F3020', label: '#F6F6E6', labelInk: '#3A3B28', line: '#DDDEB6', outer: '#DDDEB6', radius: 0, zebra: null }
 };
 let THEME = 'A';
 function drawReport(th = THEMES[THEME]) {
@@ -481,7 +481,7 @@ function drawReport(th = THEMES[THEME]) {
     ctx.fillStyle = th.line; ctx.fillRect(X, y, TW, 2);
     ctx.fillStyle = th.labelInk; ctx.font = f(800, 32); ctx.textAlign = 'center';
     ctx.fillText(spaced(r.it.label), X + LW / 2, y + r.h / 2 + 11); ctx.textAlign = 'left';
-    ctx.fillStyle = '#2B241C'; ctx.font = f(500, 33);
+    ctx.fillStyle = '#1f1f1a'; ctx.font = f(500, 33);
     const startY = y + (r.h - (r.lines.length * LH - 12)) / 2 + 25;
     r.lines.forEach((t, j) => ctx.fillText(t, X + LW + 28, startY + j * LH));
     y += r.h;
