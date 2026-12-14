@@ -87,11 +87,19 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 /* 공유 */
 .preview { margin: 18px 20px 0; border-radius: 24px; overflow: hidden; box-shadow: 0 14px 34px rgba(120,95,190,.18); }
 .preview img { display: block; width: 100%; }
-.hist { margin: 22px 20px 0; border-radius: 22px; padding: 6px 0; }
-.hist h3 { font-size: 12px; font-weight: 800; color: var(--sub); padding: 10px 18px 6px; }
-.hist button { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; font-size: 13.5px; font-weight: 700; border-top: 1px solid rgba(255,255,255,.7); }
-.hist button span { font-size: 12px; color: var(--sub); font-weight: 600; }
-.hist button.cur { color: #8D75D6; }
+/* 기록 */
+.logm { font-size: 12px; font-weight: 800; color: var(--sub); margin: 20px 26px 8px; }
+.logcard { margin: 0 20px; border-radius: 22px; overflow: hidden; }
+.logitem + .logitem { border-top: 1px solid rgba(255,255,255,.75); }
+.logrow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px 16px 14px 18px; font-size: 14px; font-weight: 700; text-align: left; }
+.logrow .d { flex: 1; }
+.logrow .c { font-size: 13px; font-weight: 800; color: #8D75D6; background: rgba(255,255,255,.85); padding: 4px 11px; border-radius: 99px; }
+.logrow svg { width: 16px; height: 16px; fill: none; stroke: #b3a8d3; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.logitem.open .logrow svg { transform: rotate(180deg); }
+.lognames { display: none; flex-wrap: wrap; gap: 6px; padding: 0 16px 14px 18px; }
+.logitem.open .lognames { display: flex; animation: fade .2s ease; }
+.lognames span { font-size: 12.5px; font-weight: 700; padding: 6px 11px; border-radius: 99px; color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); }
+.lognames span.e { background: linear-gradient(140deg, var(--pink1), var(--pink2)); }
 
 /* 아래 메뉴 */
 .nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 14px); width: calc(100% - 44px); max-width: 436px; height: 68px; border-radius: 26px; display: flex; align-items: center; padding: 0 8px; z-index: 5; }
@@ -140,7 +148,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
   <header class="top">
     <div><small>25구역 어머니회</small><h1 id="title">조모임 출석</h1></div>
     <div class="tr">
-      <label class="date glass"><span id="dateText"></span><input type="date" id="dateInput"></label>
+      <label class="date glass" id="dateBox"><span id="dateText"></span><input type="date" id="dateInput"></label>
       <button class="pen glass" id="penBtn" data-act="roster" aria-label="명단"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
     </div>
   </header>
@@ -156,16 +164,20 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
     <div class="btns"><button class="glass" data-act="copy">텍스트 복사</button><button class="f" data-act="img">이미지 저장</button></div>
   </section>
 
+  <section class="tab" id="tab-log">
+    <div id="logList"></div>
+  </section>
+
   <section class="tab" id="tab-share">
     <div class="preview"><img id="shareImg" alt=""></div>
     <div class="btns"><button class="glass" data-act="copy">텍스트 복사</button><button class="f" data-act="img">이미지 저장</button></div>
-    <div class="hist glass" id="hist" hidden><h3>지난 기록</h3><div id="histList"></div></div>
   </section>
 </div>
 
 <nav class="nav glass">
   <button data-tab="att" class="on"><svg viewBox="0 0 24 24"><polyline points="5,12.5 10,17 19,7.5"/></svg>출석</button>
   <button data-tab="rep"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>발표</button>
+  <button data-tab="log"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>기록</button>
   <button data-tab="share"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>공유</button>
 </nav>
 
@@ -488,25 +500,40 @@ async function saveImage() {
 async function renderShare() {
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   $('shareImg').src = drawReport().toDataURL('image/png');
-  const keys = Object.keys(db.rec).sort().reverse();
-  $('hist').hidden = !keys.length;
-  $('histList').innerHTML = keys.map(k => {
-    const x = rec(k), n = presentOf(x).length;
-    return `<button data-k="${k}" class="${k === cur ? 'cur' : ''}">${shortDate(k)}<span>${n ? `출석 ${n}명` : ''}</span></button>`;
+}
+
+// ── 기록 (날짜별 출석 누적) ──
+function renderLog() {
+  const groups = {};
+  Object.keys(db.rec).sort().reverse().forEach(k => {
+    const p = (db.rec[k].p || []).slice();
+    if (!p.length) return;
+    (groups[k.slice(0, 7)] = groups[k.slice(0, 7)] || []).push([k, p.sort((a, b) => a.localeCompare(b, 'ko'))]);
+  });
+  const gOf = n => (members().find(m => m.name === n) || {}).g;
+  $('logList').innerHTML = Object.entries(groups).map(([ym, list]) => {
+    const [y, mo] = ym.split('-').map(Number);
+    return `<div class="logm">${y}년 ${mo}월</div><div class="logcard glass">${list.map(([k, p]) => `
+      <div class="logitem">
+        <button class="logrow"><span class="d">${shortDate(k)}</span><span class="c">${p.length}명</span><svg viewBox="0 0 24 24"><polyline points="6,9 12,15 18,9"/></svg></button>
+        <div class="lognames">${p.map(n => `<span class="${gOf(n) === 'e' ? 'e' : ''}">${esc(n)}</span>`).join('')}</div>
+      </div>`).join('')}</div>`;
   }).join('');
-  $('histList').querySelectorAll('button').forEach(b => b.onclick = () => { setDate(b.dataset.k); go('att'); });
+  $('logList').querySelectorAll('.logrow').forEach(b => b.onclick = () => b.parentElement.classList.toggle('open'));
 }
 
 // ── 화면 전환 ──
-const TITLES = { att: '조모임 출석', rep: '발표사항', share: '공유' };
+const TITLES = { att: '조모임 출석', rep: '발표사항', log: '출석 기록', share: '공유' };
 function go(t) {
   tab = t;
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
   $('title').textContent = TITLES[t];
   $('penBtn').hidden = t !== 'att';
+  $('dateBox').hidden = t === 'log';
   if (t === 'att') layoutBouquet();
   if (t === 'rep') renderTiles();
+  if (t === 'log') renderLog();
   if (t === 'share') renderShare();
   window.scrollTo(0, 0);
 }
