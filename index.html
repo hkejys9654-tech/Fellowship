@@ -34,10 +34,10 @@ input, textarea { font-family: inherit; -webkit-user-select: text; user-select: 
 button { font-family: inherit; border: none; background: none; color: inherit; cursor: pointer; touch-action: manipulation; }
 
 .top { padding: 0 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
-.top small { display: block; font-size: 12px; font-weight: 700; color: var(--pt); }
-.top h1 { font-size: 25px; font-weight: 800; letter-spacing: -.6px; margin-top: 2px; }
+.top small { display: block; font-size: 10.5px; font-weight: 700; color: var(--pt); }
+.top h1 { font-size: 22px; font-weight: 800; letter-spacing: -.6px; margin-top: 2px; }
 .tr { display: flex; gap: 8px; align-items: center; flex: none; }
-.date { position: relative; flex: none; font-size: 13px; font-weight: 700; padding: 9px 15px; border-radius: 99px; color: #6c5ca6; overflow: hidden; }
+.date { position: relative; flex: none; font-size: 11.5px; font-weight: 700; padding: 9px 15px; border-radius: 99px; color: #6c5ca6; overflow: hidden; }
 .date input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 16px; }
 .pen { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #7c66c8; }
 .pen svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -50,9 +50,9 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .bq { position: relative; height: 360px; margin-top: 8px; }
 .ring { position: absolute; left: 50%; top: 50%; width: 240px; height: 262px; margin: -131px 0 0 -120px; border-radius: 50%; border: 1.5px dashed rgba(160,138,220,.45); }
 .core { position: absolute; left: 50%; top: 50%; width: 126px; height: 126px; margin: -63px 0 0 -63px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.core b { font-size: 42px; font-weight: 800; color: #8D75D6; line-height: 1; }
-.core span { font-size: 12px; font-weight: 700; color: var(--sub); margin-top: 4px; }
-.chip { position: absolute; width: 82px; height: 42px; margin: -21px 0 0 -41px; border-radius: 99px; font-size: 14px; font-weight: 700; color: #aaa2c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; transition: transform .15s ease, background .2s, color .2s, box-shadow .2s; }
+.core b { font-size: 37px; font-weight: 800; color: #8D75D6; line-height: 1; }
+.core span { font-size: 10.5px; font-weight: 700; color: var(--sub); margin-top: 4px; }
+.chip { position: absolute; width: 82px; height: 42px; margin: -21px 0 0 -41px; border-radius: 99px; font-size: 12.5px; font-weight: 700; color: #aaa2c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; transition: transform .15s ease, background .2s, color .2s, box-shadow .2s; }
 .chip:active { transform: scale(.92); }
 .chip.ck { background: linear-gradient(140deg, var(--lav1), var(--lav2)); color: #fff; border: 1.5px solid rgba(255,255,255,.7); box-shadow: 0 8px 18px rgba(130,105,205,.32); }
 .chip.e.ck { background: linear-gradient(140deg, var(--pink1), var(--pink2)); box-shadow: 0 8px 18px rgba(205,120,160,.3); }
@@ -64,46 +64,46 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .bq.flow .core { top: 10px; margin-top: 0; }
 .bq.flow .chip { position: static; margin: 0; }
 .legend { display: flex; justify-content: center; gap: 8px; margin-top: 2px; }
-.legend span { font-size: 11.5px; font-weight: 700; padding: 7px 13px; border-radius: 99px; color: #6c5ca6; }
+.legend span { font-size: 10px; font-weight: 700; padding: 7px 13px; border-radius: 99px; color: #6c5ca6; }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
-.abs { margin: 14px 20px 0; border-radius: 22px; padding: 14px 18px; display: flex; gap: 12px; font-size: 13px; line-height: 1.5; }
-.abs b { color: var(--sub); font-size: 12px; flex: none; padding-top: 1px; }
+.abs { margin: 14px 20px 0; border-radius: 22px; padding: 14px 18px; display: flex; gap: 12px; font-size: 11.5px; line-height: 1.5; }
+.abs b { color: var(--sub); font-size: 10.5px; flex: none; padding-top: 1px; }
 .abs span { color: #5b4f80; font-weight: 600; }
 
 /* 발표 */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 20px 0; }
 .tile { position: relative; border-radius: 24px; padding: 18px 18px 18px; min-height: 112px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; transition: transform .15s ease; }
 .tile:active { transform: scale(.96); }
-.tile .k { font-size: 17px; font-weight: 800; color: var(--ink); }
+.tile .k { font-size: 15px; font-weight: 800; color: var(--ink); }
 .tile.w { grid-column: span 2; min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; padding: 16px 18px; }
 .dot { width: 38px; height: 38px; border-radius: 13px; background: rgba(255,255,255,.75); display: flex; align-items: center; justify-content: center; flex: none; transition: background .2s; }
 .dot svg { width: 20px; height: 20px; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .tile.has .dot { background: var(--c); }
 .tile.has .dot svg { stroke: #fff; }
 .btns { display: flex; gap: 10px; margin: 14px 20px 0; }
-.btns button { flex: 1; height: 54px; border-radius: 18px; font-size: 14px; font-weight: 800; color: #7c66c8; }
+.btns button { flex: 1; height: 54px; border-radius: 18px; font-size: 12.5px; font-weight: 800; color: #7c66c8; }
 .btns .f { background: linear-gradient(140deg, var(--lav1), var(--lav2)); color: #fff; box-shadow: 0 8px 18px rgba(130,105,205,.3); border: none; }
 
 /* 공유 */
 .preview { margin: 18px 20px 0; border-radius: 24px; overflow: hidden; box-shadow: 0 14px 34px rgba(120,95,190,.18); }
 .preview img { display: block; width: 100%; }
 /* 기록 */
-.logm { font-size: 12px; font-weight: 800; color: var(--sub); margin: 20px 26px 8px; }
+.logm { font-size: 10.5px; font-weight: 800; color: var(--sub); margin: 20px 26px 8px; }
 .logcard { margin: 0 20px; border-radius: 22px; overflow: hidden; }
 .logitem + .logitem { border-top: 1px solid rgba(255,255,255,.75); }
-.logrow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px 16px 14px 18px; font-size: 14px; font-weight: 700; text-align: left; }
+.logrow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px 16px 14px 18px; font-size: 12.5px; font-weight: 700; text-align: left; }
 .logrow .d { flex: 1; }
-.logrow .c { font-size: 13px; font-weight: 800; color: #8D75D6; background: rgba(255,255,255,.85); padding: 4px 11px; border-radius: 99px; }
+.logrow .c { font-size: 11.5px; font-weight: 800; color: #8D75D6; background: rgba(255,255,255,.85); padding: 4px 11px; border-radius: 99px; }
 .logrow svg { width: 16px; height: 16px; fill: none; stroke: #b3a8d3; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .logitem.open .logrow svg { transform: rotate(180deg); }
 .lognames { display: none; flex-wrap: wrap; gap: 6px; padding: 0 16px 14px 18px; }
 .logitem.open .lognames { display: flex; animation: fade .2s ease; }
-.lognames span { font-size: 12.5px; font-weight: 700; padding: 6px 11px; border-radius: 99px; color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); }
+.lognames span { font-size: 11px; font-weight: 700; padding: 6px 11px; border-radius: 99px; color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); }
 .lognames span.e { background: linear-gradient(140deg, var(--pink1), var(--pink2)); }
 
 /* 아래 메뉴 */
 .nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 14px); width: calc(100% - 44px); max-width: 436px; height: 68px; border-radius: 26px; display: flex; align-items: center; padding: 0 8px; z-index: 5; }
-.nav button { flex: 1; height: 52px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 700; color: #9d94b9; transition: background .2s, color .2s; }
+.nav button { flex: 1; height: 52px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; font-weight: 700; color: #9d94b9; transition: background .2s, color .2s; }
 .nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .nav .on { background: linear-gradient(140deg, var(--lav1), var(--lav2)); color: #fff; box-shadow: 0 6px 16px rgba(130,105,205,.3); }
 
@@ -114,39 +114,39 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .sheet .panel { position: absolute; left: 50%; bottom: calc(max(var(--kb, 0px), env(safe-area-inset-bottom)) + 16px); transform: translateX(-50%); width: calc(100% - 32px); max-width: 448px; max-height: calc(var(--vh, 100vh) - env(safe-area-inset-top) - 40px); overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 30px; padding: 22px 22px 18px; background: rgba(255,255,255,.84); animation: up .25s ease; }
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes up { from { transform: translate(-50%, 30px); opacity: 0; } }
-.sheet .hd { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
+.sheet .hd { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; }
 .sheet .hd .dot { position: static; }
-.sheet .hd em { font-style: normal; font-size: 13px; color: var(--sub); font-weight: 700; margin-left: auto; }
-.sheet .done { width: 100%; height: 56px; border-radius: 18px; font-size: 14.5px; font-weight: 800; color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); box-shadow: 0 8px 18px rgba(130,105,205,.3); flex: none; }
+.sheet .hd em { font-style: normal; font-size: 11.5px; color: var(--sub); font-weight: 700; margin-left: auto; }
+.sheet .done { width: 100%; height: 56px; border-radius: 18px; font-size: 13px; font-weight: 800; color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); box-shadow: 0 8px 18px rgba(130,105,205,.3); flex: none; }
 
 /* 발표 시트 */
-.memo { margin-top: 16px; width: 100%; min-height: 200px; border-radius: 18px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 14px 16px; font-size: 14px; line-height: 1.55; color: var(--ink); resize: none; outline: none; margin-bottom: 14px; display: block; }
+.memo { margin-top: 16px; width: 100%; min-height: 200px; border-radius: 18px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 14px 16px; font-size: 12.5px; line-height: 1.55; color: var(--ink); resize: none; outline: none; margin-bottom: 14px; display: block; }
 .memo:focus { border-color: #B9A6EC; box-shadow: 0 0 0 4px rgba(185,166,236,.2); }
 .memo::placeholder { color: #c3bbd8; }
 
 /* 명단 시트 */
 .mlist { margin: 14px 0 6px; display: flex; flex-direction: column; gap: 8px; }
 .mrow { display: flex; align-items: center; gap: 8px; }
-.mrow input { flex: 1; min-width: 0; height: 46px; border-radius: 14px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--ink); outline: none; }
+.mrow input { flex: 1; min-width: 0; height: 46px; border-radius: 14px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 0 14px; font-size: 12.5px; font-weight: 700; color: var(--ink); outline: none; }
 .mrow input:focus { border-color: #B9A6EC; }
 .mrow input::placeholder { color: #c3bbd8; font-weight: 600; }
 .mrow.bad input { border-color: #E59AB9; animation: shake .3s; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .gsel { display: flex; background: rgba(236,229,251,.9); border-radius: 12px; padding: 3px; flex: none; }
-.gsel button { height: 38px; padding: 0 10px; border-radius: 10px; font-size: 12px; font-weight: 700; color: #a59cc0; }
+.gsel button { height: 38px; padding: 0 10px; border-radius: 10px; font-size: 10.5px; font-weight: 700; color: #a59cc0; }
 .gsel button.on { background: #fff; color: #7c66c8; box-shadow: 0 2px 8px rgba(120,95,190,.15); }
 .gsel button.on.e { color: #c97498; }
-.del { width: 46px; height: 46px; border-radius: 14px; flex: none; color: #b7aecd; font-size: 15.5px; font-weight: 700; background: rgba(255,255,255,.7); transition: width .2s, background .2s, color .2s; white-space: nowrap; }
-.del.ask { width: 58px; background: #F6D2E4; color: #b85a84; font-size: 12px; }
+.del { width: 46px; height: 46px; border-radius: 14px; flex: none; color: #b7aecd; font-size: 13.5px; font-weight: 700; background: rgba(255,255,255,.7); transition: width .2s, background .2s, color .2s; white-space: nowrap; }
+.del.ask { width: 58px; background: #F6D2E4; color: #b85a84; font-size: 10.5px; }
 .add { padding-top: 12px; margin: 8px 0 16px; border-top: 1.5px dashed #DED4F6; }
-.addbtn { width: 58px; height: 46px; border-radius: 14px; flex: none; font-size: 13px; font-weight: 800; color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); }
+.addbtn { width: 58px; height: 46px; border-radius: 14px; flex: none; font-size: 11.5px; font-weight: 800; color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); }
 </style>
 </head>
 <body>
 <div class="bg"></div>
 <div class="app">
   <header class="top">
-    <div><small>25구역 어머니회</small><h1 id="title">조모임 출석</h1></div>
+    <div><small>25구역 어머니회</small><h1 id="title">출석</h1></div>
     <div class="tr">
       <label class="date glass" id="dateBox"><span id="dateText"></span><input type="date" id="dateInput"></label>
       <button class="pen glass" id="penBtn" data-act="roster" aria-label="명단"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
@@ -523,7 +523,7 @@ function renderLog() {
 }
 
 // ── 화면 전환 ──
-const TITLES = { att: '조모임 출석', rep: '발표사항', log: '출석 기록', share: '공유' };
+const TITLES = { att: '출석', rep: '발표', log: '기록', share: '공유' };
 function go(t) {
   tab = t;
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
