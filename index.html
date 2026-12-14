@@ -72,17 +72,14 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 
 /* 발표 */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 20px 0; }
-.tile { position: relative; border-radius: 24px; padding: 18px 16px 16px; min-height: 124px; text-align: left; transition: transform .15s ease; }
+.tile { position: relative; border-radius: 24px; padding: 18px 18px 18px; min-height: 112px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; transition: transform .15s ease; }
 .tile:active { transform: scale(.96); }
-.tile .n { font-size: 40px; font-weight: 800; line-height: 1; }
-.tile .n small { font-size: 15px; font-weight: 700; margin-left: 2px; }
-.tile .k { font-size: 18px; font-weight: 800; margin-top: 12px; color: var(--ink); }
-.tile.w { grid-column: span 2; min-height: 0; display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
-.tile.w .k { margin: 0; flex: 1; }
-.tile.w .n { font-size: 30px; }
-.tile.w .dot { position: static; }
-.dot { position: absolute; right: 14px; top: 14px; width: 34px; height: 34px; border-radius: 12px; background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; flex: none; }
-.dot svg { width: 19px; height: 19px; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tile .k { font-size: 20px; font-weight: 800; color: var(--ink); }
+.tile.w { grid-column: span 2; min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; padding: 16px 18px; }
+.dot { width: 38px; height: 38px; border-radius: 13px; background: rgba(255,255,255,.75); display: flex; align-items: center; justify-content: center; flex: none; transition: background .2s; }
+.dot svg { width: 20px; height: 20px; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tile.has .dot { background: var(--c); }
+.tile.has .dot svg { stroke: #fff; }
 .btns { display: flex; gap: 10px; margin: 14px 20px 0; }
 .btns button { flex: 1; height: 54px; border-radius: 18px; font-size: 16px; font-weight: 800; color: #7c66c8; }
 .btns .f { background: linear-gradient(140deg, var(--lav1), var(--lav2)); color: #fff; box-shadow: 0 8px 18px rgba(130,105,205,.3); border: none; }
@@ -115,12 +112,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .sheet .done { width: 100%; height: 56px; border-radius: 18px; font-size: 17px; font-weight: 800; color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); box-shadow: 0 8px 18px rgba(130,105,205,.3); flex: none; }
 
 /* 발표 시트 */
-.stepper { display: flex; align-items: center; justify-content: space-between; margin: 18px 6px 16px; }
-.stepper button { width: 64px; height: 64px; border-radius: 50%; font-size: 32px; font-weight: 500; color: #7c66c8; background: rgba(255,255,255,.95); border: 1.5px solid #E0D6F8; box-shadow: 0 6px 16px rgba(120,95,190,.12); line-height: 1; }
-.stepper button:active { transform: scale(.92); }
-.stepper .num { font-size: 58px; font-weight: 800; color: #8D75D6; min-width: 120px; text-align: center; line-height: 1; }
-.stepper .num small { font-size: 20px; margin-left: 2px; }
-.memo { width: 100%; min-height: 120px; border-radius: 18px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 14px 16px; font-size: 16px; line-height: 1.55; color: var(--ink); resize: none; outline: none; margin-bottom: 14px; display: block; }
+.memo { margin-top: 16px; width: 100%; min-height: 200px; border-radius: 18px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 14px 16px; font-size: 16px; line-height: 1.55; color: var(--ink); resize: none; outline: none; margin-bottom: 14px; display: block; }
 .memo:focus { border-color: #B9A6EC; box-shadow: 0 0 0 4px rgba(185,166,236,.2); }
 .memo::placeholder { color: #c3bbd8; }
 
@@ -182,7 +174,6 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
   <div class="bd" data-act="close"></div>
   <div class="panel glass">
     <div class="hd" id="sheetHd"></div>
-    <div class="stepper"><button data-act="minus">−</button><div class="num"><span id="sheetNum">0</span><small>건</small></div><button data-act="plus">+</button></div>
     <textarea class="memo" id="sheetMemo" placeholder="내용"></textarea>
     <button class="done" data-act="close">완료</button>
   </div>
@@ -249,10 +240,10 @@ let cur = toKey(new Date());
 let tab = 'att';
 let sheetKey = null;
 
-function rec(k = cur) { const r = db.rec[k] || {}; return { p: r.p || [], r: r.r || {}, m: r.m || {} }; }
+function rec(k = cur) { const r = db.rec[k] || {}; return { p: r.p || [], m: r.m || {} }; }
 function update(fn) {
   const r = rec(); fn(r);
-  const empty = !r.p.length && !Object.values(r.r).some(v => v > 0) && !Object.values(r.m).some(v => v && v.trim());
+  const empty = !r.p.length && !Object.values(r.m).some(v => v && v.trim());
   if (empty) delete db.rec[cur]; else db.rec[cur] = r;
   persist();
 }
@@ -380,26 +371,19 @@ $('newName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preve
 // ── 발표 ──
 function svg(name, color) { return `<svg viewBox="0 0 24 24" stroke="${color}">${ICONS[name]}</svg>`; }
 function renderTiles() {
-  const r = rec().r;
+  const m = rec().m;
   $('tiles').innerHTML = ITEMS.map(it => {
-    const n = r[it.key] || 0;
-    if (it.wide) return `<button class="tile glass w" data-k="${it.key}" style="background:${it.tint}"><span class="dot">${svg(it.icon, it.color)}</span><span class="k">${it.label}</span><span class="n" style="color:${it.color}">${n}<small>건</small></span></button>`;
-    return `<button class="tile glass" data-k="${it.key}" style="background:${it.tint}"><span class="dot">${svg(it.icon, it.color)}</span><div class="n" style="color:${it.color}">${n}<small>건</small></div><div class="k">${it.label}</div></button>`;
+    const has = (m[it.key] || '').trim() ? ' has' : '';
+    return `<button class="tile glass${it.wide ? ' w' : ''}${has}" data-k="${it.key}" style="background:${it.tint};--c:${it.color}"><span class="dot">${svg(it.icon, it.color)}</span><span class="k">${it.label}</span></button>`;
   }).join('');
   $('tiles').querySelectorAll('.tile').forEach(t => t.onclick = () => openSheet(t.dataset.k));
 }
 function openSheet(k) {
   sheetKey = k;
-  const it = ITEMS.find(i => i.key === k), r = rec();
+  const it = ITEMS.find(i => i.key === k);
   $('sheetHd').innerHTML = `<span class="dot" style="background:${it.solid}">${svg(it.icon, it.color)}</span>${it.label}`;
-  $('sheetNum').textContent = r.r[k] || 0;
-  $('sheetMemo').value = r.m[k] || '';
+  $('sheetMemo').value = rec().m[k] || '';
   openPanel('sheet');
-}
-function step(d) {
-  update(r => { r.r[sheetKey] = Math.max(0, (r.r[sheetKey] || 0) + d); });
-  $('sheetNum').textContent = rec().r[sheetKey] || 0;
-  renderTiles();
 }
 $('sheetMemo').addEventListener('input', e => update(r => { const v = e.target.value; if (v.trim()) r.m[sheetKey] = v; else delete r.m[sheetKey]; }));
 
@@ -407,16 +391,13 @@ function openPanel(id) { $(id).classList.add('on'); document.body.style.overflow
 function closePanel(id) { document.activeElement && document.activeElement.blur && document.activeElement.blur(); $(id).classList.remove('on'); document.body.style.overflow = ''; }
 
 // ── 공유: 텍스트 ──
+const ZO = '25조';
+const reportTitle = () => `${ZO} ${fromKey(cur).getMonth() + 1}월`;
 function reportText() {
-  const r = rec(), p = presentOf(r), absent = absentOf(r);
-  const lines = [`⭐ 25구역 어머니회 조모임`, longDate(cur), '', `✅ 출석 ${p.length}명 / ${members().length}명`];
-  if (p.length) lines.push(p.join(', '));
-  if (p.length && absent.length) lines.push(`결석: ${absent.join(', ')}`);
-  lines.push('', '📋 발표사항');
+  const m = rec().m, lines = [`⭐ ${reportTitle()}`];
   ITEMS.forEach(it => {
-    lines.push(`- ${it.label} ${r.r[it.key] || 0}건`);
-    const memo = (r.m[it.key] || '').trim();
-    if (memo) memo.split('\n').forEach(l => { if (l.trim()) lines.push(`  ${l.trim()}`); });
+    lines.push('', `■ ${it.label}`);
+    (m[it.key] || '').split('\n').forEach(l => { if (l.trim()) lines.push(l.trim()); });
   });
   return lines.join('\n');
 }
@@ -458,70 +439,52 @@ function wrap(ctx, text, maxW) {
 }
 
 function drawReport() {
-  const r = rec(), p = presentOf(r), list = members(), W = 1080, X = 60, CW = 960;
-  const mc = document.createElement('canvas').getContext('2d');
-  // 이름 칩 줄바꿈
-  mc.font = f(700, 32);
-  const chips = []; let cxp = X + 50, row = 0;
-  list.forEach(m => { const w = mc.measureText(m.name).width + 64; if (cxp + w > X + CW - 50) { row++; cxp = X + 50; } chips.push({ m, x: cxp, row, w }); cxp += w + 16; });
-  const cardTop = 270, chipTop = cardTop + 190, cardH = 190 + (list.length ? (row + 1) * 84 : 0) + 30;
-  // 발표 칸 크기 (메모 포함)
-  mc.font = f(500, 28);
-  const tW = 460, LH = 42;
-  const lay = ITEMS.map(it => ({ it, lines: wrap(mc, r.m[it.key], (it.wide ? CW : tW) - 80) }));
-  const tileH = l => l.it.wide ? (l.lines.length ? 120 + l.lines.length * LH + 30 : 130) : (l.lines.length ? 168 + l.lines.length * LH + 16 : 168);
-  const repTop = cardTop + cardH + 70;
-  let y0 = repTop + 64; const pos = [];
-  for (let i = 0; i < 4; i += 2) { const h = Math.max(tileH(lay[i]), tileH(lay[i + 1])); pos.push([X, y0, h], [X + tW + 40, y0, h]); y0 += h + 18; }
-  pos.push([X, y0, tileH(lay[4])]);
-  const H = y0 + tileH(lay[4]) + 60;
-
+  const m = rec().m, W = 1080, X = 56, CW = W - X * 2, LW = 250, PADY = 34, LH = 52, MINH = 116, TH = 150;
+  const mc = document.createElement('canvas').getContext('2d'); mc.font = f(500, 33);
+  const rows = ITEMS.map(it => {
+    const lines = wrap(mc, m[it.key], CW - LW - 72);
+    return { it, lines, h: Math.max(MINH, lines.length * LH + PADY * 2 - 14) };
+  });
+  const top = 80, H = top + TH + rows.reduce((a, r) => a + r.h, 0) + 90;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
   const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#EFE9FC'); bg.addColorStop(1, '#E9E1FA');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  blob(ctx, 90, 120, 560, 'rgba(211,195,246,.95)');
-  blob(ctx, W, Math.min(H * .42, 700), 520, 'rgba(246,210,228,.85)');
-  blob(ctx, 180, H, 560, 'rgba(207,237,226,.9)');
+  blob(ctx, 60, 60, 520, 'rgba(211,195,246,.95)');
+  blob(ctx, W, H * .45, 480, 'rgba(246,210,228,.8)');
+  blob(ctx, 160, H, 520, 'rgba(207,237,226,.85)');
 
-  ctx.fillStyle = '#8d7fc0'; ctx.font = f(700, 36); ctx.fillText('25구역 어머니회 조모임', X + 10, 120);
-  ctx.fillStyle = '#3d3358'; ctx.font = f(800, 74); ctx.fillText(longDate(cur), X + 6, 210);
-
-  glassBox(ctx, X, cardTop, CW, cardH, 44, 'rgba(255,255,255,.58)');
-  ctx.fillStyle = '#8f86ad'; ctx.font = f(700, 34); ctx.fillText('출석', X + 50, cardTop + 78);
-  ctx.fillStyle = '#8D75D6'; ctx.font = f(800, 104); const cw = ctx.measureText(String(p.length)).width; ctx.fillText(String(p.length), X + 46, cardTop + 166);
-  ctx.fillStyle = '#8f86ad'; ctx.font = f(700, 42); ctx.fillText(`/ ${list.length}명`, X + 62 + cw, cardTop + 166);
-  chips.forEach(c => {
-    const y = chipTop + c.row * 84, on = p.includes(c.m.name);
-    rr(ctx, c.x, y, c.w, 66, 33);
-    if (on) { const g = ctx.createLinearGradient(c.x, y, c.x + c.w, y + 66); const e = c.m.g === 'e'; g.addColorStop(0, e ? '#F2C3D8' : '#C2B0F1'); g.addColorStop(1, e ? '#D99BBB' : '#9C85DC'); ctx.fillStyle = g; ctx.fill(); }
-    else { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(200,190,225,.6)'; ctx.stroke(); }
-    ctx.fillStyle = on ? '#fff' : '#b3abc9'; ctx.font = f(700, 32); ctx.textAlign = 'center'; ctx.fillText(c.m.name, c.x + c.w / 2, y + 44); ctx.textAlign = 'left';
+  // 카드
+  const cardH = TH + rows.reduce((a, r) => a + r.h, 0);
+  ctx.save(); ctx.shadowColor = 'rgba(110,85,180,.18)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
+  rr(ctx, X, top, CW, cardH, 40); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill(); ctx.restore();
+  ctx.save(); rr(ctx, X, top, CW, cardH, 40); ctx.clip();
+  // 제목 띠
+  const tg = ctx.createLinearGradient(X, top, X + CW, top + TH); tg.addColorStop(0, '#C9B8F3'); tg.addColorStop(1, '#9C85DC');
+  ctx.fillStyle = tg; ctx.fillRect(X, top, CW, TH);
+  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.arc(X + CW - 60, top + 10, 120, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = f(800, 62); ctx.fillText(reportTitle(), X + 56, top + TH / 2 + 22);
+  // 줄
+  let y = top + TH;
+  rows.forEach((r, i) => {
+    ctx.fillStyle = r.it.solid; ctx.fillRect(X, y, LW, r.h);
+    if (i) { ctx.fillStyle = '#E6DEF8'; ctx.fillRect(X, y, CW, 2); }
+    ctx.fillStyle = r.it.color; ctx.beginPath(); ctx.arc(X + 40, y + r.h / 2, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3d3358'; ctx.font = f(800, 34); ctx.textAlign = 'center'; ctx.fillText(r.it.label, X + LW / 2 + 12, y + r.h / 2 + 12); ctx.textAlign = 'left';
+    ctx.fillStyle = '#3d3358'; ctx.font = f(500, 33);
+    const startY = y + (r.h - (r.lines.length * LH - 14)) / 2 + 26;
+    r.lines.forEach((t, j) => ctx.fillText(t, X + LW + 36, startY + j * LH));
+    y += r.h;
   });
-
-  ctx.fillStyle = '#3d3358'; ctx.font = f(800, 44); ctx.fillText('발표사항', X + 10, repTop + 30);
-  lay.forEach((l, i) => {
-    const { it, lines } = l, n = r.r[it.key] || 0, [x, y, h] = pos[i];
-    if (it.wide) {
-      glassBox(ctx, x, y, CW, h, 40, it.solid);
-      ctx.fillStyle = '#3d3358'; ctx.font = f(800, 40); ctx.fillText(it.label, x + 44, y + 80);
-      ctx.fillStyle = it.color; ctx.font = f(800, 64); ctx.textAlign = 'right'; ctx.fillText(String(n), x + CW - 92, y + 88);
-      ctx.font = f(700, 30); ctx.fillText('건', x + CW - 48, y + 88); ctx.textAlign = 'left';
-      ctx.fillStyle = '#6f6690'; ctx.font = f(500, 28); lines.forEach((t, j) => ctx.fillText(t, x + 44, y + 140 + j * LH));
-      return;
-    }
-    glassBox(ctx, x, y, tW, h, 40, it.solid);
-    ctx.fillStyle = it.color; ctx.font = f(800, 76); const nw = ctx.measureText(String(n)).width; ctx.fillText(String(n), x + 40, y + 92);
-    ctx.font = f(700, 30); ctx.fillText('건', x + 46 + nw, y + 92);
-    ctx.fillStyle = '#3d3358'; ctx.font = f(800, 38); ctx.fillText(it.label, x + 40, y + 144);
-    ctx.fillStyle = '#6f6690'; ctx.font = f(500, 28); lines.forEach((t, j) => ctx.fillText(t, x + 40, y + 196 + j * LH));
-  });
+  ctx.fillStyle = '#E6DEF8'; ctx.fillRect(X + LW, top + TH, 2, cardH - TH);
+  ctx.restore();
+  rr(ctx, X, top, CW, cardH, 40); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.stroke();
   return cv;
 }
 async function saveImage() {
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const cv = drawReport();
-  const name = `25구역어머니회_${cur.replace(/-/g, '')}.png`;
+  const name = `${ZO}_${fromKey(cur).getMonth() + 1}월_${cur.replace(/-/g, '')}.png`;
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
   const file = new File([blob], name, { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -536,8 +499,8 @@ async function renderShare() {
   const keys = Object.keys(db.rec).sort().reverse();
   $('hist').hidden = !keys.length;
   $('histList').innerHTML = keys.map(k => {
-    const x = rec(k), rs = Object.values(x.r).reduce((a, b) => a + b, 0);
-    return `<button data-k="${k}" class="${k === cur ? 'cur' : ''}">${shortDate(k)}<span>출석 ${presentOf(x).length}명 · 발표 ${rs}건</span></button>`;
+    const x = rec(k), n = presentOf(x).length;
+    return `<button data-k="${k}" class="${k === cur ? 'cur' : ''}">${shortDate(k)}<span>${n ? `출석 ${n}명` : ''}</span></button>`;
   }).join('');
   $('histList').querySelectorAll('button').forEach(b => b.onclick = () => { setDate(b.dataset.k); go('att'); });
 }
@@ -573,8 +536,6 @@ document.addEventListener('click', e => {
   const act = a.dataset.act;
   if (act === 'copy') copyText(a);
   if (act === 'img') saveImage();
-  if (act === 'plus') step(1);
-  if (act === 'minus') step(-1);
   if (act === 'close') { closePanel('sheet'); renderTiles(); }
   if (act === 'roster') { renderRoster(); openPanel('roster'); }
   if (act === 'add') addMember();
