@@ -298,7 +298,8 @@ db.settings = Object.assign({ fs: 3, font: 'base' }, db.settings || {});
 const FONTS = [
   { id: 'base', name: '기본', fam: '"Pretendard Variable", Pretendard' },
   { id: 'nsr', name: '나눔스퀘어 라운드', fam: "'나눔스퀘어라운드'", css: 'https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/index.css' },
-  { id: 'gowun', name: '고운돋움', fam: "'Gowun Dodum'", css: 'https://cdn.jsdelivr.net/npm/@fontsource/gowun-dodum@5.3.1/index.css' }
+  { id: 'gowun', name: '고운돋움', fam: "'Gowun Dodum'", css: 'https://cdn.jsdelivr.net/npm/@fontsource/gowun-dodum@5.3.1/index.css' },
+  { id: 'melody', name: '하이멜로디', fam: "'Hi Melody'", css: 'https://cdn.jsdelivr.net/npm/@fontsource/hi-melody@5.3.1/index.css' }
 ];
 function loadFontCss(f) {
   if (!f.css || document.querySelector(`link[data-font="${f.id}"]`)) return;
