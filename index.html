@@ -161,7 +161,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 
   <section class="tab" id="tab-rep">
     <div class="tiles" id="tiles"></div>
-    <div class="btns"><button class="glass" data-act="copy">텍스트 복사</button><button class="f" data-act="img">이미지 저장</button></div>
+    <div class="btns"><button class="glass" data-act="copy">텍스트 복사</button><button class="f" data-act="img">이미지 공유</button></div>
   </section>
 
   <section class="tab" id="tab-log">
@@ -170,7 +170,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 
   <section class="tab" id="tab-share">
     <div class="preview"><img id="shareImg" alt=""></div>
-    <div class="btns"><button class="glass" data-act="copy">텍스트 복사</button><button class="f" data-act="img">이미지 저장</button></div>
+    <div class="btns"><button class="glass" data-act="copy">텍스트 복사</button><button class="f" data-act="img">이미지 공유</button></div>
   </section>
 </div>
 
@@ -391,6 +391,7 @@ function renderTiles() {
     return `<button class="tile glass${it.wide ? ' w' : ''}${has}" data-k="${it.key}" style="background:${it.tint};--c:${it.color}"><span class="dot">${svg(it.icon, it.color)}</span><span class="k">${it.label}</span></button>`;
   }).join('');
   $('tiles').querySelectorAll('.tile').forEach(t => t.onclick = () => openSheet(t.dataset.k));
+  prepareShare();
 }
 function openSheet(k) {
   sheetKey = k;
@@ -485,21 +486,36 @@ function drawReport() {
   ctx.strokeStyle = '#8C8C8C'; ctx.lineWidth = 2; ctx.strokeRect(X + 1, top + 1, TW - 2, tableH - 2);
   return cv;
 }
-async function saveImage() {
+// 이미지는 미리 만들어 두고, 버튼을 누르면 바로 공유창(카톡 등)을 띄움
+let shareCache = { sig: '', file: null, url: '' };
+const shareSig = () => cur + '|' + JSON.stringify(rec().m);
+async function prepareShare() {
+  const sig = shareSig();
+  if (shareCache.sig === sig && shareCache.file) return shareCache.file;
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const cv = drawReport();
-  const name = `${ZO}_${fromKey(cur).getMonth() + 1}월_${cur.replace(/-/g, '')}.png`;
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
-  const file = new File([blob], name, { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  const file = new File([blob], `${ZO}_${fromKey(cur).getMonth() + 1}월_${cur.replace(/-/g, '')}.png`, { type: 'image/png' });
+  if (shareCache.url) URL.revokeObjectURL(shareCache.url);
+  shareCache = { sig, file, url: URL.createObjectURL(blob) };
+  return file;
+}
+function download(file) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+function doShare(file) {
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') download(file); });
+  } else download(file);
+}
+function shareImage() {
+  if (shareCache.sig === shareSig() && shareCache.file) doShare(shareCache.file);
+  else prepareShare().then(doShare);
+}
 async function renderShare() {
-  if (document.fonts && document.fonts.ready) await document.fonts.ready;
-  $('shareImg').src = drawReport().toDataURL('image/png');
+  await prepareShare();
+  $('shareImg').src = shareCache.url;
 }
 
 // ── 기록 (날짜별 출석 누적) ──
@@ -552,7 +568,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
   if (act === 'copy') copyText(a);
-  if (act === 'img') saveImage();
+  if (act === 'img') shareImage();
   if (act === 'close') { closePanel('sheet'); renderTiles(); }
   if (act === 'roster') { renderRoster(); openPanel('roster'); }
   if (act === 'add') addMember();
