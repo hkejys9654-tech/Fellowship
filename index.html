@@ -108,6 +108,11 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .fsel { display: flex; background: rgba(236,229,251,.9); border-radius: 16px; padding: 4px; }
 .fsel button { flex: 1; height: 52px; border-radius: 13px; font-weight: 800; color: #a59cc0; display: flex; align-items: center; justify-content: center; transition: background .2s, color .2s; }
 .fsel button.on { background: #fff; color: #7c66c8; box-shadow: 0 2px 10px rgba(120,95,190,.18); }
+.fontsel { display: flex; flex-direction: column; gap: 8px; }
+.fontsel button { height: 50px; border-radius: 14px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: calc(14px * var(--fs)); font-weight: 700; color: var(--ink); background: rgba(255,255,255,.75); border: 1.5px solid #E6DEF8; transition: background .2s, border-color .2s; }
+.fontsel button i { font-style: normal; color: #8D75D6; opacity: 0; font-weight: 800; font-family: "Pretendard Variable", Pretendard, sans-serif; }
+.fontsel button.on { border-color: #B9A6EC; background: #fff; box-shadow: 0 4px 14px rgba(120,95,190,.15); }
+.fontsel button.on i { opacity: 1; }
 .setbtns { display: flex; flex-direction: column; gap: 10px; }
 .setbtns button { height: 50px; border-radius: 16px; font-size: calc(13px * var(--fs)); font-weight: 800; color: #7c66c8; background: rgba(255,255,255,.85); border: 1.5px solid #E0D6F8; }
 .setbtns .f { background: linear-gradient(140deg, var(--lav1), var(--lav2)); color: #fff; border: none; box-shadow: 0 8px 18px rgba(130,105,205,.3); }
@@ -197,6 +202,10 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
       </div>
     </div>
     <div class="setcard glass">
+      <h3>글씨체</h3>
+      <div class="fontsel" id="fontSel"></div>
+    </div>
+    <div class="setcard glass">
       <h3>백업</h3>
       <div class="setbtns"><button class="f" data-act="export">백업 파일 저장</button><button data-act="import">백업 불러오기</button></div>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
@@ -284,7 +293,36 @@ function migrate(d) {
 }
 migrate(db);
 db.v = 2;
-db.settings = Object.assign({ fs: 3 }, db.settings || {});
+db.settings = Object.assign({ fs: 3, font: 'base' }, db.settings || {});
+// 글씨체: 고른 것만 불러옴
+const FONTS = [
+  { id: 'base', name: '기본', fam: '"Pretendard Variable", Pretendard' },
+  { id: 'nsr', name: '나눔스퀘어 라운드', fam: "'나눔스퀘어라운드'", css: 'https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/index.css' },
+  { id: 'gowun', name: '고운돋움', fam: "'Gowun Dodum'", css: 'https://cdn.jsdelivr.net/npm/@fontsource/gowun-dodum@5.3.1/index.css' }
+];
+function loadFontCss(f) {
+  if (!f.css || document.querySelector(`link[data-font="${f.id}"]`)) return;
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f.css; l.dataset.font = f.id; document.head.appendChild(l);
+}
+function applyFont() {
+  const f = FONTS.find(x => x.id === db.settings.font) || FONTS[0];
+  loadFontCss(f);
+  document.documentElement.style.setProperty('--font', `${f.fam}, "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`);
+  document.querySelectorAll('#fontSel button').forEach(b => b.classList.toggle('on', b.dataset.font === f.id));
+}
+function renderFontSel() {
+  const box = $('fontSel');
+  if (!box.children.length) {
+    FONTS.forEach(f => {
+      loadFontCss(f);
+      const b = document.createElement('button'); b.dataset.font = f.id;
+      b.innerHTML = `<span>${f.name}</span><i>✓</i>`; b.querySelector('span').style.fontFamily = f.fam;
+      b.onclick = () => { db.settings.font = f.id; persist(); applyFont(); };
+      box.appendChild(b);
+    });
+  }
+  applyFont();
+}
 const FS = { 1: .86, 2: .93, 3: 1, 4: 1.1, 5: 1.22 };
 function applyFs() {
   document.documentElement.style.setProperty('--fs', FS[db.settings.fs] || 1);
@@ -663,7 +701,8 @@ $('importFile').addEventListener('change', async e => {
       if (ex) ex.g = m.g === 'e' ? 'e' : 'm'; else db.members.push({ name: String(m.name), g: m.g === 'e' ? 'e' : 'm' });
     });
     if (d.settings && FS[d.settings.fs]) db.settings.fs = d.settings.fs;
-    sortMembers(); persist(); applyFs(); shareCache.sig = '';
+    if (d.settings && FONTS.some(x => x.id === d.settings.font)) db.settings.font = d.settings.font;
+    sortMembers(); persist(); applyFs(); applyFont(); shareCache.sig = '';
     flash(btn, '불러오기 완료');
   } catch (err) { flash(btn, '불러오기 실패'); }
 });
@@ -680,6 +719,7 @@ function go(t) {
   if (t === 'rep') renderTiles();
   if (t === 'log') renderLog();
   if (t === 'share') renderShare();
+  if (t === 'set') renderFontSel();
   window.scrollTo(0, 0);
 }
 function setDate(k) { cur = k; $('dateText').textContent = shortDate(k); $('dateInput').value = k; }
@@ -712,6 +752,7 @@ window.addEventListener('resize', () => { if (tab === 'att') layoutBouquet(); })
 
 persist();
 applyFs();
+applyFont();
 setDate(cur);
 go('att');
 </script>
