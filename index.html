@@ -123,9 +123,11 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .dark { --glass: rgba(255,255,255,.8); }
 .dark .top small, .dark .logm { color: rgba(255,255,255,.85); }
 .dark .ring { border-color: rgba(255,255,255,.35); }
-.fontsel { display: flex; flex-direction: column; gap: 8px; max-height: 146px; overflow-y: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: y proximity; padding: 2px; margin: -2px; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent); mask-image: linear-gradient(to bottom, #000 78%, transparent); }
-.fontsel.end { -webkit-mask-image: none; mask-image: none; }
-.fontsel button { flex: none; scroll-snap-align: start; }
+.ddbtn { width: 100%; height: 50px; border-radius: 14px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: calc(14px * var(--fs)); font-weight: 700; color: var(--ink); background: #fff; border: 1.5px solid #B9A6EC; box-shadow: 0 4px 14px rgba(120,95,190,.15); }
+.ddbtn svg { width: 16px; height: 16px; fill: none; stroke: #8D75D6; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.dd.open .ddbtn svg { transform: rotate(180deg); }
+.fontsel { display: none; flex-direction: column; gap: 6px; margin-top: 8px; }
+.dd.open .fontsel { display: flex; animation: fade .2s ease; }
 .fontsel button { height: 50px; border-radius: 14px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: calc(14px * var(--fs)); font-weight: 700; color: var(--ink); background: rgba(255,255,255,.75); border: 1.5px solid #E6DEF8; transition: background .2s, border-color .2s; }
 .fontsel button i { font-style: normal; color: #8D75D6; opacity: 0; font-weight: 800; font-family: "Pretendard Variable", Pretendard, sans-serif; }
 .fontsel button.on { border-color: #B9A6EC; background: #fff; box-shadow: 0 4px 14px rgba(120,95,190,.15); }
@@ -236,7 +238,10 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
     </div>
     <div class="setcard glass">
       <h3>글씨체</h3>
-      <div class="fontsel" id="fontSel"></div>
+      <div class="dd" id="fontDD">
+        <button class="ddbtn" id="fontCur"><span></span><svg viewBox="0 0 24 24"><polyline points="6,9 12,15 18,9"/></svg></button>
+        <div class="fontsel" id="fontSel"></div>
+      </div>
     </div>
     <div class="setcard glass">
       <h3>백업</h3>
@@ -440,6 +445,7 @@ function applyFont() {
   loadFontCss(f);
   document.documentElement.style.setProperty('--font', `${f.fam}, "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`);
   document.querySelectorAll('#fontSel button').forEach(b => b.classList.toggle('on', b.dataset.font === f.id));
+  const cs = $('fontCur').querySelector('span'); cs.textContent = f.name; cs.style.fontFamily = f.fam;
 }
 function renderFontSel() {
   const box = $('fontSel');
@@ -448,13 +454,12 @@ function renderFontSel() {
       loadFontCss(f);
       const b = document.createElement('button'); b.dataset.font = f.id;
       b.innerHTML = `<span>${f.name}</span><i>✓</i>`; b.querySelector('span').style.fontFamily = f.fam;
-      b.onclick = () => { db.settings.font = f.id; persist(); applyFont(); };
+      b.onclick = () => { db.settings.font = f.id; persist(); applyFont(); $('fontDD').classList.remove('open'); };
       box.appendChild(b);
     });
   }
+  $('fontDD').classList.remove('open');
   applyFont();
-  const on = box.querySelector('.on'); if (on) box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - 4);
-  box.classList.toggle('end', box.scrollTop + box.clientHeight >= box.scrollHeight - 4);
 }
 const FS = { 1: .86, 2: .93, 3: 1, 4: 1.1, 5: 1.22 };
 function applyFs() {
@@ -910,7 +915,8 @@ $('importFile').addEventListener('change', async e => {
 });
 $('bgAdj').addEventListener('input', e => { db.settings.bgAdj = +e.target.value; applyBg(); });
 $('bgAdj').addEventListener('change', () => persist());
-$('fontSel').addEventListener('scroll', e => { const el = e.target; el.classList.toggle('end', el.scrollTop + el.clientHeight >= el.scrollHeight - 4); });
+$('fontCur').addEventListener('click', () => { renderFontSel.ready || renderFontSel(); $('fontDD').classList.toggle('open'); });
+document.addEventListener('click', e => { if (!e.target.closest('#fontDD')) $('fontDD').classList.remove('open'); });
 document.querySelectorAll('#fsel button').forEach(b => b.onclick = () => { db.settings.fs = +b.dataset.fs; persist(); applyFs(); });
 
 // ── 화면 전환 ──
