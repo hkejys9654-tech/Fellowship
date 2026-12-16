@@ -105,6 +105,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .logitem + .logitem { border-top: 1px solid rgba(255,255,255,.75); }
 .logrow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px 16px 14px 18px; font-size: calc(12.5px * var(--fs)); font-weight: 700; text-align: left; }
 .logrow .d { flex: 1; }
+.logrow .d.cur { color: #8D75D6; }
 .logrow .c { font-size: calc(11.5px * var(--fs)); font-weight: 800; color: #8D75D6; background: rgba(255,255,255,.85); padding: 4px 11px; border-radius: 99px; }
 .logrow svg { width: 16px; height: 16px; fill: none; stroke: #b3a8d3; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .logitem.open .logrow svg { transform: rotate(180deg); }
@@ -223,6 +224,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
     <div class="bq" id="bq"><div class="ring"></div><div class="core glass"><b id="cnt">0</b><span id="tot"></span></div></div>
     <div class="legend" id="legend"></div>
     <div class="abs glass" id="abs" hidden><b>결석</b><span id="absNames"></span></div>
+    <div id="attMonth"></div>
   </section>
 
   <section class="tab" id="tab-rep">
@@ -593,6 +595,7 @@ function renderCounts() {
   }).join('');
   $('abs').hidden = !(p.length && absent.length);
   $('absNames').textContent = absent.join(' · ');
+  renderAttMonth();
 }
 
 // ── 명단 편집 ──
@@ -893,23 +896,34 @@ async function renderShare() {
 }
 
 // ── 기록 (날짜별 출석 누적) ──
+// 날짜 줄 목록 (누르면 명단 펼침) — 기록 탭과 출석 탭 아래에서 같이 씀
+function logRows(keys, openSet) {
+  const gOf = n => (members().find(m => m.name === n) || {}).g;
+  return keys.map(k => {
+    const p = (db.rec[k].p || []).slice().sort((a, b) => a.localeCompare(b, 'ko'));
+    return `<div class="logitem${openSet && openSet.has(k) ? ' open' : ''}" data-k="${k}">
+        <button class="logrow"><span class="d${k === cur ? ' cur' : ''}">${shortDate(k)}</span><span class="c">${p.length}명</span><svg viewBox="0 0 24 24"><polyline points="6,9 12,15 18,9"/></svg></button>
+        <div class="lognames">${p.map(n => `<span class="${gOf(n) === 'e' ? 'e' : ''}">${esc(n)}</span>`).join('')}</div>
+      </div>`;
+  }).join('');
+}
+const attKeys = () => Object.keys(db.rec).filter(k => db.rec[k].p && db.rec[k].p.length).sort().reverse();
+function bindLog(box) { box.querySelectorAll('.logrow').forEach(b => b.onclick = () => b.parentElement.classList.toggle('open')); }
 function renderLog() {
   const groups = {};
-  Object.keys(db.rec).sort().reverse().forEach(k => {
-    const p = (db.rec[k].p || []).slice();
-    if (!p.length) return;
-    (groups[k.slice(0, 7)] = groups[k.slice(0, 7)] || []).push([k, p.sort((a, b) => a.localeCompare(b, 'ko'))]);
-  });
-  const gOf = n => (members().find(m => m.name === n) || {}).g;
-  $('logList').innerHTML = Object.entries(groups).map(([ym, list]) => {
+  attKeys().forEach(k => (groups[k.slice(0, 7)] = groups[k.slice(0, 7)] || []).push(k));
+  $('logList').innerHTML = Object.entries(groups).map(([ym, keys]) => {
     const [y, mo] = ym.split('-').map(Number);
-    return `<div class="logm">${y}년 ${mo}월</div><div class="logcard glass">${list.map(([k, p]) => `
-      <div class="logitem">
-        <button class="logrow"><span class="d">${shortDate(k)}</span><span class="c">${p.length}명</span><svg viewBox="0 0 24 24"><polyline points="6,9 12,15 18,9"/></svg></button>
-        <div class="lognames">${p.map(n => `<span class="${gOf(n) === 'e' ? 'e' : ''}">${esc(n)}</span>`).join('')}</div>
-      </div>`).join('')}</div>`;
+    return `<div class="logm">${y}년 ${mo}월</div><div class="logcard glass">${logRows(keys)}</div>`;
   }).join('');
-  $('logList').querySelectorAll('.logrow').forEach(b => b.onclick = () => b.parentElement.classList.toggle('open'));
+  bindLog($('logList'));
+}
+// 출석 탭 아래: 고른 달만
+function renderAttMonth() {
+  const box = $('attMonth'), ym = ymOf(cur), keys = attKeys().filter(k => k.startsWith(ym));
+  const open = new Set([...box.querySelectorAll('.logitem.open')].map(x => x.dataset.k));
+  box.innerHTML = keys.length ? `<div class="logm">${+ym.slice(5)}월 출석</div><div class="logcard glass">${logRows(keys, open)}</div>` : '';
+  bindLog(box);
 }
 
 // ── 설정: 백업 ──
