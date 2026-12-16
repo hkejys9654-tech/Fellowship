@@ -137,7 +137,14 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 
 /* 발표 시트 */
 .ents { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-.ent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,.5); border: 1.5px solid #EEE7FB; }
+.ent { display: flex; gap: 6px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,.5); border: 1.5px solid #EEE7FB; transition: transform .2s ease; }
+.entf { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.entm { flex: none; width: 30px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.entm button { width: 30px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.85); border: 1.5px solid #E6DEF8; display: flex; align-items: center; justify-content: center; }
+.entm button:disabled { opacity: .3; }
+.entm svg { width: 14px; height: 14px; fill: none; stroke: #8D75D6; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ents.one .entm { display: none; }
+.ent.moved { animation: pop .3s ease; }
 .ent .s2 { grid-column: span 2; }
 .ent .s3 { grid-column: span 3; }
 .ent select { width: 100%; height: 44px; border-radius: 14px; border: 1.5px solid #E3DAF7; padding: 0 22px 0 12px; font-family: inherit; font-size: calc(12.5px * var(--fs)); font-weight: 700; color: var(--ink); outline: none; -webkit-appearance: none; appearance: none;
@@ -285,7 +292,7 @@ if (!Array.isArray(db.members) || !db.members.length) db.members = DEFAULT_MEMBE
 // 예전 방식(날짜별 메모)을 달별 발표 줄로 옮김
 // 항목별 칸 (w: 한 줄 3칸 중 차지하는 칸 수)
 const FIELDS = {
-  jeondo: [{ k: 'who', ph: '인도자' }, { k: 'to', ph: '대상', w: 2 }, { k: 't', ph: '내용', area: 1, w: 3 }, { k: 'res', ph: '결과', w: 3 }],
+  jeondo: [{ k: 'who', ph: '인도자' }, { k: 'to', ph: '대상' }, { k: 'rel', ph: '관계' }, { k: 't', ph: '내용', area: 1, w: 3 }, { k: 'res', ph: '결과', area: 1, w: 3 }],
   gido: [{ k: 'who', ph: '인도자' }, { k: 'to', ph: '기도대상' }, { k: 'rel', ph: '관계' }, { k: 't', ph: '내용', area: 1, w: 3 }],
   sangdam: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 'to', ph: '상담대상', w: 2 }, { k: 't', ph: '내용', area: 1, w: 3 }],
   simbang: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 'to', ph: '심방대상', w: 2 }, { k: 't', ph: '내용', area: 1, w: 3 }],
@@ -293,7 +300,7 @@ const FIELDS = {
 };
 // 공유 표 칸 (이름, 너비 비율)
 const COLS = {
-  jeondo: [['who', '인도자', .16], ['to', '대상', .2], ['t', '내용', .4], ['res', '결과', .24]],
+  jeondo: [['who', '인도자', .13], ['to', '대상', .15], ['rel', '관계', .15], ['t', '내용', .33], ['res', '결과', .24]],
   gido: [['who', '인도자', .17], ['to', '기도대상', .2], ['rel', '관계', .14], ['t', '내용', .49]],
   sangdam: [['d', '날짜', .15], ['to', '상담대상', .22], ['t', '내용', .63]],
   simbang: [['d', '날짜', .15], ['to', '심방대상', .22], ['t', '내용', .63]],
@@ -523,7 +530,7 @@ function openSheet(k) {
   const it = ITEMS.find(i => i.key === k);
   $('sheetHd').innerHTML = `<span class="dot" style="background:${it.solid}">${svg(it.icon, it.color)}</span>${spaced(it.label)}`;
   const rows = (repOf()[k] || []).slice();
-  while (rows.length < 3) rows.push({});
+  if (!rows.length) rows.push({});
   $('ents').innerHTML = '';
   rows.forEach(e => addEnt(e));
   openPanel('sheet');
@@ -547,12 +554,15 @@ function saveEnts() {
 }
 function addEnt(e = {}, focus) {
   const row = document.createElement('div'); row.className = 'ent';
-  row.innerHTML = FIELDS[sheetKey].map(fd => {
+  const fields = FIELDS[sheetKey].map(fd => {
     const cls = fd.w ? `s${fd.w}` : '';
     if (fd.sel) return `<select data-k="${fd.k}" class="${cls} ${e[fd.k] ? '' : 'empty'}">${dayOpts(e[fd.k])}</select>`;
     if (fd.area) return `<textarea data-k="${fd.k}" class="${cls}" rows="1" placeholder="${fd.ph}" enterkeyhint="next">${esc(e[fd.k] || '')}</textarea>`;
     return `<input data-k="${fd.k}" class="${cls}" placeholder="${fd.ph}" value="${esc(e[fd.k] || '')}" enterkeyhint="next">`;
   }).join('');
+  row.innerHTML = `<div class="entf">${fields}</div><div class="entm">
+    <button data-mv="-1" aria-label="위로"><svg viewBox="0 0 24 24"><polyline points="6,15 12,9 18,15"/></svg></button>
+    <button data-mv="1" aria-label="아래로"><svg viewBox="0 0 24 24"><polyline points="6,9 12,15 18,9"/></svg></button></div>`;
   row.querySelectorAll('select').forEach(sel => sel.onchange = () => { sel.classList.toggle('empty', !sel.value); saveEnts(); });
   const boxes = [...row.querySelectorAll('input, textarea')];
   boxes.forEach((el, i) => {
@@ -565,8 +575,21 @@ function addEnt(e = {}, focus) {
       if (next) next.querySelector('input, textarea').focus(); else addEnt(undefined, true);
     };
   });
+  row.querySelectorAll('[data-mv]').forEach(btn => btn.onclick = () => {
+    const up = btn.dataset.mv === '-1', other = up ? row.previousElementSibling : row.nextElementSibling;
+    if (!other) return;
+    up ? $('ents').insertBefore(row, other) : $('ents').insertBefore(other, row);
+    row.classList.remove('moved'); void row.offsetWidth; row.classList.add('moved');
+    refreshMoves(); saveEnts();
+  });
   $('ents').appendChild(row);
+  refreshMoves();
   if (focus) { row.querySelectorAll('textarea').forEach(grow); row.querySelector('input, textarea').focus(); const pn = $('sheet').querySelector('.panel'); pn.scrollTop = pn.scrollHeight; }
+}
+function refreshMoves() {
+  const rows = [...$('ents').querySelectorAll('.ent')];
+  $('ents').classList.toggle('one', rows.length < 2);
+  rows.forEach((r, i) => { r.querySelector('[data-mv="-1"]').disabled = i === 0; r.querySelector('[data-mv="1"]').disabled = i === rows.length - 1; });
 }
 
 function openPanel(id) { $(id).classList.add('on'); document.body.style.overflow = 'hidden'; vv(); }
