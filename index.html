@@ -352,6 +352,9 @@ function migrate(d) {
     const [y, mo] = ym.split('-').map(Number);
     e.t = `${e.d}(${WD[new Date(y, mo - 1, e.d).getDay()]}) ${e.t || ''}`.trim(); delete e.d;
   })));
+  // 쓴 날(w)이 없는 예전 줄은 오늘 쓴 것으로
+  const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  Object.values(d.rep).forEach(b => Object.values(b).forEach(list => (list || []).forEach(e => { if (!e.w) e.w = today; })));
   return d;
 }
 migrate(db);
@@ -627,7 +630,7 @@ function svg(name, color) { return `<svg viewBox="0 0 24 24" stroke="${color}">$
 function renderTiles() {
   const m = repOf();
   $('tiles').innerHTML = ITEMS.map(it => {
-    const has = (m[it.key] || []).length ? ' has' : '';
+    const has = (m[it.key] || []).some(e => e.w === cur) ? ' has' : '';
     return `<button class="tile glass${it.wide ? ' w' : ''}${has}" data-k="${it.key}" style="background:${it.tint};--c:${it.color}"><span class="dot">${svg(it.icon, it.color)}</span><span class="k">${spaced(it.label)}</span></button>`;
   }).join('');
   $('tiles').querySelectorAll('.tile').forEach(t => t.onclick = () => openSheet(t.dataset.k));
@@ -637,7 +640,7 @@ function openSheet(k) {
   sheetKey = k;
   const it = ITEMS.find(i => i.key === k);
   $('sheetHd').innerHTML = `<span class="dot" style="background:${it.solid}">${svg(it.icon, it.color)}</span>${spaced(it.label)}`;
-  const rows = (repOf()[k] || []).slice();
+  const rows = (repOf()[k] || []).filter(e => e.w === cur);
   if (!rows.length) rows.push({});
   $('ents').innerHTML = ''; $('ents').classList.remove('edit');
   rows.forEach(e => addEnt(e));
@@ -653,12 +656,15 @@ function dayOpts(sel) {
 function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 3 + 'px'; }
 function saveEnts() {
   const fs = FIELDS[sheetKey];
-  const list = [...$('ents').querySelectorAll('.ent')].map(row => {
+  const mine = [...$('ents').querySelectorAll('.ent')].map(row => {
     const e = {};
     fs.forEach(fd => { const el = row.querySelector(`[data-k="${fd.k}"]`); const v = fd.sel ? (+el.value || '') : el.value.replace(/^\s+|\s+$/g, ''); if (v !== '') e[fd.k] = v; });
     return e;
-  }).filter(e => fs.some(fd => !fd.sel && e[fd.k]));
-  setEntries(sheetKey, list);
+  }).filter(e => fs.some(fd => !fd.sel && e[fd.k])).map(e => ({ ...e, w: cur }));
+  // 다른 날 쓴 줄은 그대로 두고, 쓴 날짜 순으로 이어 붙임 (공유 표는 한 달치가 쌓여 보임)
+  const others = (repOf()[sheetKey] || []).filter(e => e.w !== cur);
+  const merged = [...others, ...mine].map((e, i) => ({ e, i })).sort((x, y) => x.e.w < y.e.w ? -1 : x.e.w > y.e.w ? 1 : x.i - y.i).map(x => x.e);
+  setEntries(sheetKey, merged);
 }
 function addEnt(e = {}, focus) {
   const row = document.createElement('div'); row.className = 'ent';
@@ -708,7 +714,7 @@ function closePanel(id) { document.activeElement && document.activeElement.blur 
 // ── 공유: 텍스트 ──
 const ZO = '25조';
 const reportTitle = () => `${ZO} ${fromKey(cur).getMonth() + 1}월`;
-const shareRows = list => (list || []).filter(e => Object.keys(e).some(k => k !== 'memo' && k !== 'd' && e[k]) || e.d);
+const shareRows = list => (list || []).filter(e => Object.keys(e).some(k => k !== 'memo' && k !== 'd' && k !== 'w' && e[k]) || e.d);
 const cellText = (e, k) => k === 'd' ? (e.d ? dayLabel(e.d) : '') : (e[k] || '');
 function reportText() {
   const m = repOf(), lines = [`⭐ ${reportTitle()}`];
