@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>25구역 어머니회</title>
-<meta name="theme-color" content="#ECE5FB">
+<meta name="theme-color" content="#ECE5FB" id="themeColor">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -31,7 +31,7 @@ input, textarea { font-family: inherit; -webkit-user-select: text; user-select: 
   radial-gradient(circle at 18% 95%, #CFEDE2 0, transparent 42%),
   linear-gradient(180deg, #EFE9FC, #E9E1FA); }
 .app { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 0 calc(env(safe-area-inset-bottom) + 110px); }
-.glass { background: rgba(255,255,255,.52); border: 1.5px solid rgba(255,255,255,.85); box-shadow: 0 10px 30px rgba(120,95,190,.12), inset 0 1px 0 rgba(255,255,255,.9); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.glass { background: var(--glass, rgba(255,255,255,.52)); border: 1.5px solid rgba(255,255,255,.85); box-shadow: 0 10px 30px rgba(120,95,190,.12), inset 0 1px 0 rgba(255,255,255,.9); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 button { font-family: inherit; border: none; background: none; color: inherit; cursor: pointer; touch-action: manipulation; }
 
 .top { padding: 0 22px; min-height: 40px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -108,6 +108,14 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .fsel { display: flex; background: rgba(236,229,251,.9); border-radius: 16px; padding: 4px; }
 .fsel button { flex: 1; height: 52px; border-radius: 13px; font-weight: 800; color: #a59cc0; display: flex; align-items: center; justify-content: center; transition: background .2s, color .2s; }
 .fsel button.on { background: #fff; color: #7c66c8; box-shadow: 0 2px 10px rgba(120,95,190,.18); }
+.bgsel { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.bgsel button { position: relative; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); box-shadow: 0 3px 10px rgba(80,60,140,.18); }
+.bgsel button.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5.5px #8D75D6; }
+.bgsel button.on::after { content: ''; position: absolute; inset: 0; margin: auto; width: 40%; height: 40%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolyline points='4,10.5 8.5,14.5 16,6' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+/* 진한 배경일 때 */
+.dark { --glass: rgba(255,255,255,.8); }
+.dark .top small, .dark .logm { color: rgba(255,255,255,.85); }
+.dark .ring { border-color: rgba(255,255,255,.35); }
 .fontsel { display: flex; flex-direction: column; gap: 8px; }
 .fontsel button { height: 50px; border-radius: 14px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: calc(14px * var(--fs)); font-weight: 700; color: var(--ink); background: rgba(255,255,255,.75); border: 1.5px solid #E6DEF8; transition: background .2s, border-color .2s; }
 .fontsel button i { font-style: normal; color: #8D75D6; opacity: 0; font-weight: 800; font-family: "Pretendard Variable", Pretendard, sans-serif; }
@@ -210,6 +218,10 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
       <div class="fsel" id="fsel">
         <button data-fs="1" style="font-size:12px">가</button><button data-fs="2" style="font-size:14px">가</button><button data-fs="3" style="font-size:16px">가</button><button data-fs="4" style="font-size:19px">가</button><button data-fs="5" style="font-size:22px">가</button>
       </div>
+    </div>
+    <div class="setcard glass">
+      <h3>배경색</h3>
+      <div class="bgsel" id="bgSel"></div>
     </div>
     <div class="setcard glass">
       <h3>글씨체</h3>
@@ -325,7 +337,46 @@ function migrate(d) {
 }
 migrate(db);
 db.v = 2;
-db.settings = Object.assign({ fs: 3, font: 'base' }, db.settings || {});
+db.settings = Object.assign({ fs: 3, font: 'base', bg: 'lav' }, db.settings || {});
+// 배경색: 파스텔 → 중간 → 진한 색 (a·b·c: 번지는 빛, top·bot: 바탕)
+const BGS = [
+  { id: 'lav', a: '#D3C3F6', b: '#F6D2E4', c: '#CFEDE2', top: '#EFE9FC', bot: '#E9E1FA' },
+  { id: 'pink', a: '#F7CFE0', b: '#FBE3D6', c: '#E9DDF8', top: '#FDF0F5', bot: '#FAE6EE' },
+  { id: 'peach', a: '#FBD5C4', b: '#FDE8C8', c: '#F6D0DC', top: '#FFF3EC', bot: '#FCE9DF' },
+  { id: 'butter', a: '#F8E7A8', b: '#FBD9C2', c: '#DDEFD5', top: '#FFFAEA', bot: '#FBF2D8' },
+  { id: 'mint', a: '#BFE9DA', b: '#D6EEF7', c: '#E6E1F7', top: '#EEFAF5', bot: '#E2F4EC' },
+  { id: 'sky', a: '#C6DDF8', b: '#D9D3F6', c: '#CDEFEA', top: '#EEF5FE', bot: '#E3EDFB' },
+  { id: 'cloud', a: '#DDDDE6', b: '#EDE3E8', c: '#DDE8E6', top: '#F6F6F8', bot: '#ECECF1' },
+  { id: 'lilac', a: '#B49CE8', b: '#E4A6C8', c: '#9EC9E6', top: '#C9B8F0', bot: '#B7A2E6' },
+  { id: 'coral', a: '#F2A08C', b: '#F6C27A', c: '#E59AB4', top: '#F7C1B1', bot: '#F0AE9B' },
+  { id: 'sage', a: '#A8C5A0', b: '#D3D9A0', c: '#9CC3C0', top: '#C8DCC2', bot: '#B4CDAD' },
+  { id: 'ocean', a: '#8FB8E0', b: '#9FD3D1', c: '#B4A6E3', top: '#B6D0EE', bot: '#9FBFE3' },
+  { id: 'rose', a: '#E08AA8', b: '#E9A98F', c: '#B79BE0', top: '#E9AFC4', bot: '#DD97B1' },
+  { id: 'plum', a: '#7A55C2', b: '#A8518F', c: '#3F7A9A', top: '#4B3680', bot: '#382865', dark: 1 },
+  { id: 'navy', a: '#3A5FA8', b: '#5B4FA0', c: '#26808A', top: '#24365E', bot: '#1A2848', dark: 1 },
+  { id: 'forest', a: '#3D8563', b: '#6E8C45', c: '#2F6E7A', top: '#244A3A', bot: '#1A372B', dark: 1 },
+  { id: 'wine', a: '#A8405F', b: '#B8664A', c: '#6E3F85', top: '#57253A', bot: '#431B2B', dark: 1 },
+  { id: 'cocoa', a: '#8C6248', b: '#A5704F', c: '#6B5260', top: '#4A3428', bot: '#38271E', dark: 1 },
+  { id: 'char', a: '#5A5A6E', b: '#6E5A6A', c: '#48606A', top: '#33333D', bot: '#26262D', dark: 1 }
+];
+const bgGrad = t => `radial-gradient(circle at 8% 10%, ${t.a} 0, transparent 42%), radial-gradient(circle at 100% 40%, ${t.b} 0, transparent 38%), radial-gradient(circle at 18% 95%, ${t.c} 0, transparent 42%), linear-gradient(180deg, ${t.top}, ${t.bot})`;
+function applyBg() {
+  const t = BGS.find(x => x.id === db.settings.bg) || BGS[0];
+  document.querySelector('.bg').style.background = bgGrad(t);
+  document.documentElement.classList.toggle('dark', !!t.dark);
+  $('themeColor').setAttribute('content', t.top);
+  document.querySelectorAll('#bgSel button').forEach(b => b.classList.toggle('on', b.dataset.bg === t.id));
+}
+function renderBgSel() {
+  const box = $('bgSel');
+  if (!box.children.length) BGS.forEach(t => {
+    const b = document.createElement('button'); b.dataset.bg = t.id;
+    b.style.background = `radial-gradient(circle at 30% 30%, ${t.a}, transparent 70%), linear-gradient(160deg, ${t.top}, ${t.bot})`;
+    b.onclick = () => { db.settings.bg = t.id; persist(); applyBg(); };
+    box.appendChild(b);
+  });
+  applyBg();
+}
 // 글씨체: 고른 것만 불러옴
 const FONTS = [
   { id: 'base', name: '기본', fam: '"Pretendard Variable", Pretendard' },
@@ -802,7 +853,8 @@ $('importFile').addEventListener('change', async e => {
     });
     if (d.settings && FS[d.settings.fs]) db.settings.fs = d.settings.fs;
     if (d.settings && FONTS.some(x => x.id === d.settings.font)) db.settings.font = d.settings.font;
-    sortMembers(); persist(); applyFs(); applyFont(); shareCache.sig = '';
+    if (d.settings && BGS.some(x => x.id === d.settings.bg)) db.settings.bg = d.settings.bg;
+    sortMembers(); persist(); applyFs(); applyFont(); applyBg(); shareCache.sig = '';
     flash(btn, '불러오기 완료');
   } catch (err) { flash(btn, '불러오기 실패'); }
 });
@@ -819,7 +871,7 @@ function go(t) {
   if (t === 'rep') renderTiles();
   if (t === 'log') renderLog();
   if (t === 'share') renderShare();
-  if (t === 'set') renderFontSel();
+  if (t === 'set') { renderFontSel(); renderBgSel(); }
   window.scrollTo(0, 0);
 }
 function setDate(k) { cur = k; $('dateText').textContent = shortDate(k); $('dateInput').value = k; }
@@ -853,6 +905,7 @@ window.addEventListener('resize', () => { if (tab === 'att') layoutBouquet(); })
 persist();
 applyFs();
 applyFont();
+applyBg();
 setDate(cur);
 go('att');
 </script>
