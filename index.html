@@ -112,11 +112,20 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .bgsel button { position: relative; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); box-shadow: 0 3px 10px rgba(80,60,140,.18); }
 .bgsel button.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5.5px #8D75D6; }
 .bgsel button.on::after { content: ''; position: absolute; inset: 0; margin: auto; width: 40%; height: 40%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolyline points='4,10.5 8.5,14.5 16,6' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+.bgsel .custom { background: conic-gradient(#F4A3B8, #F8D38A, #B8E0A0, #9FD3E6, #B3A2EC, #F4A3B8); overflow: hidden; }
+.bgsel .custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.bgadj { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.bgadj span { flex: none; font-size: calc(11.5px * var(--fs)); font-weight: 800; color: var(--sub); }
+.bgadj input { flex: 1; -webkit-appearance: none; appearance: none; height: 10px; border-radius: 99px; background: var(--adjbar, linear-gradient(90deg, #3a2f5a, #EFE9FC)); outline: none; }
+.bgadj input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid #B9A6EC; box-shadow: 0 2px 8px rgba(80,60,140,.3); }
+.bgadj input::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid #B9A6EC; }
 /* 진한 배경일 때 */
 .dark { --glass: rgba(255,255,255,.8); }
 .dark .top small, .dark .logm { color: rgba(255,255,255,.85); }
 .dark .ring { border-color: rgba(255,255,255,.35); }
-.fontsel { display: flex; flex-direction: column; gap: 8px; }
+.fontsel { display: flex; flex-direction: column; gap: 8px; max-height: 146px; overflow-y: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: y proximity; padding: 2px; margin: -2px; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent); mask-image: linear-gradient(to bottom, #000 78%, transparent); }
+.fontsel.end { -webkit-mask-image: none; mask-image: none; }
+.fontsel button { flex: none; scroll-snap-align: start; }
 .fontsel button { height: 50px; border-radius: 14px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: calc(14px * var(--fs)); font-weight: 700; color: var(--ink); background: rgba(255,255,255,.75); border: 1.5px solid #E6DEF8; transition: background .2s, border-color .2s; }
 .fontsel button i { font-style: normal; color: #8D75D6; opacity: 0; font-weight: 800; font-family: "Pretendard Variable", Pretendard, sans-serif; }
 .fontsel button.on { border-color: #B9A6EC; background: #fff; box-shadow: 0 4px 14px rgba(120,95,190,.15); }
@@ -222,6 +231,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
     <div class="setcard glass">
       <h3>배경색</h3>
       <div class="bgsel" id="bgSel"></div>
+      <div class="bgadj"><span>밝기</span><input type="range" id="bgAdj" min="-40" max="40" step="2" value="0"></div>
     </div>
     <div class="setcard glass">
       <h3>글씨체</h3>
@@ -337,7 +347,7 @@ function migrate(d) {
 }
 migrate(db);
 db.v = 2;
-db.settings = Object.assign({ fs: 3, font: 'base', bg: 'lav' }, db.settings || {});
+db.settings = Object.assign({ fs: 3, font: 'base', bg: 'lav', bgAdj: 0 }, db.settings || {});
 // 배경색: 파스텔 → 중간 → 진한 색 (a·b·c: 번지는 빛, top·bot: 바탕)
 const BGS = [
   { id: 'lav', a: '#D3C3F6', b: '#F6D2E4', c: '#CFEDE2', top: '#EFE9FC', bot: '#E9E1FA' },
@@ -359,22 +369,58 @@ const BGS = [
   { id: 'cocoa', a: '#8C6248', b: '#A5704F', c: '#6B5260', top: '#4A3428', bot: '#38271E', dark: 1 },
   { id: 'char', a: '#5A5A6E', b: '#6E5A6A', c: '#48606A', top: '#33333D', bot: '#26262D', dark: 1 }
 ];
+// 색 계산 (HSL)
+function hex2hsl(hex) {
+  let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, s = 0;
+  if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return [h, s * 100, l * 100];
+}
+function hsl2hex(h, s, l) {
+  h = ((h % 360) + 360) % 360; s = Math.max(0, Math.min(100, s)) / 100; l = Math.max(3, Math.min(97, l)) / 100;
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const fch = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0');
+  return '#' + fch(0) + fch(8) + fch(4);
+}
+const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return .2126 * r + .7152 * g + .0722 * b; };
+function customTheme(hex) {
+  const [h, s, l] = hex2hsl(hex);
+  return { id: 'custom', top: hsl2hex(h, s, l), bot: hsl2hex(h, s, l - 5), a: hsl2hex(h, s, l - 10), b: hsl2hex(h + 35, s, l - 6), c: hsl2hex(h - 35, s, l - 6) };
+}
+function adjusted(t, adj) {
+  if (!adj) return t;
+  const o = { ...t };
+  ['a', 'b', 'c', 'top', 'bot'].forEach(k => { const [h, s, l] = hex2hsl(t[k]); o[k] = hsl2hex(h, s, l + adj); });
+  return o;
+}
 const bgGrad = t => `radial-gradient(circle at 8% 10%, ${t.a} 0, transparent 42%), radial-gradient(circle at 100% 40%, ${t.b} 0, transparent 38%), radial-gradient(circle at 18% 95%, ${t.c} 0, transparent 42%), linear-gradient(180deg, ${t.top}, ${t.bot})`;
 function applyBg() {
-  const t = BGS.find(x => x.id === db.settings.bg) || BGS[0];
+  const base = db.settings.bg === 'custom' && db.settings.bgCustom ? customTheme(db.settings.bgCustom) : (BGS.find(x => x.id === db.settings.bg) || BGS[0]);
+  const t = adjusted(base, +db.settings.bgAdj || 0);
   document.querySelector('.bg').style.background = bgGrad(t);
-  document.documentElement.classList.toggle('dark', !!t.dark);
+  document.documentElement.classList.toggle('dark', lum(t.top) < .42);
   $('themeColor').setAttribute('content', t.top);
-  document.querySelectorAll('#bgSel button').forEach(b => b.classList.toggle('on', b.dataset.bg === t.id));
+  document.querySelectorAll('#bgSel button').forEach(b => b.classList.toggle('on', b.dataset.bg === base.id));
+  const [h, sat] = hex2hsl(base.top);
+  document.documentElement.style.setProperty('--adjbar', `linear-gradient(90deg, ${hsl2hex(h, sat, 18)}, ${hsl2hex(h, sat, 55)}, ${hsl2hex(h, sat, 95)})`);
+  $('bgAdj').value = +db.settings.bgAdj || 0;
 }
 function renderBgSel() {
   const box = $('bgSel');
   if (!box.children.length) BGS.forEach(t => {
     const b = document.createElement('button'); b.dataset.bg = t.id;
     b.style.background = `radial-gradient(circle at 30% 30%, ${t.a}, transparent 70%), linear-gradient(160deg, ${t.top}, ${t.bot})`;
-    b.onclick = () => { db.settings.bg = t.id; persist(); applyBg(); };
+    b.onclick = () => { db.settings.bg = t.id; db.settings.bgAdj = 0; persist(); applyBg(); };
     box.appendChild(b);
   });
+  if (!box.querySelector('.custom')) {
+    const c = document.createElement('button'); c.className = 'custom'; c.dataset.bg = 'custom';
+    c.innerHTML = `<input type="color" aria-label="직접 고르기" value="${db.settings.bgCustom || '#c9b8f0'}">`;
+    const inp = c.querySelector('input');
+    inp.oninput = inp.onchange = () => { db.settings.bg = 'custom'; db.settings.bgCustom = inp.value; db.settings.bgAdj = 0; persist(); applyBg(); };
+    box.appendChild(c);
+  }
   applyBg();
 }
 // 글씨체: 고른 것만 불러옴
@@ -406,6 +452,8 @@ function renderFontSel() {
     });
   }
   applyFont();
+  const on = box.querySelector('.on'); if (on) box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - 4);
+  box.classList.toggle('end', box.scrollTop + box.clientHeight >= box.scrollHeight - 4);
 }
 const FS = { 1: .86, 2: .93, 3: 1, 4: 1.1, 5: 1.22 };
 function applyFs() {
@@ -853,11 +901,14 @@ $('importFile').addEventListener('change', async e => {
     });
     if (d.settings && FS[d.settings.fs]) db.settings.fs = d.settings.fs;
     if (d.settings && FONTS.some(x => x.id === d.settings.font)) db.settings.font = d.settings.font;
-    if (d.settings && BGS.some(x => x.id === d.settings.bg)) db.settings.bg = d.settings.bg;
+    if (d.settings && (BGS.some(x => x.id === d.settings.bg) || (d.settings.bg === 'custom' && /^#[0-9a-f]{6}$/i.test(d.settings.bgCustom || '')))) { db.settings.bg = d.settings.bg; db.settings.bgCustom = d.settings.bgCustom; db.settings.bgAdj = +d.settings.bgAdj || 0; }
     sortMembers(); persist(); applyFs(); applyFont(); applyBg(); shareCache.sig = '';
     flash(btn, '불러오기 완료');
   } catch (err) { flash(btn, '불러오기 실패'); }
 });
+$('bgAdj').addEventListener('input', e => { db.settings.bgAdj = +e.target.value; applyBg(); });
+$('bgAdj').addEventListener('change', () => persist());
+$('fontSel').addEventListener('scroll', e => { const el = e.target; el.classList.toggle('end', el.scrollTop + el.clientHeight >= el.scrollHeight - 4); });
 document.querySelectorAll('#fsel button').forEach(b => b.onclick = () => { db.settings.fs = +b.dataset.fs; persist(); applyFs(); });
 
 // ── 화면 전환 ──
