@@ -168,6 +168,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
   background: rgba(255,255,255,.95) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolyline points='6,9 12,15 18,9' fill='none' stroke='%23b3a8d3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center / 12px; }
 .ent select.empty { color: #c3bbd8; }
 .ent input, .ent textarea { width: 100%; min-width: 0; min-height: 44px; border-radius: 14px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 11px 12px; font-size: calc(12.5px * var(--fs)); line-height: 1.45; color: var(--ink); outline: none; display: block; }
+.ent .memo { background: rgba(255,248,225,.9); border-style: dashed; }
 .ent textarea { resize: none; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
 .ent input::placeholder, .ent textarea::placeholder { color: #c3bbd8; }
 .ent select:focus, .ent input:focus, .ent textarea:focus { border-color: #B9A6EC; box-shadow: 0 0 0 4px rgba(185,166,236,.18); }
@@ -314,18 +315,18 @@ if (!Array.isArray(db.members) || !db.members.length) db.members = DEFAULT_MEMBE
 // 예전 방식(날짜별 메모)을 달별 발표 줄로 옮김
 // 항목별 칸 (w: 한 줄 3칸 중 차지하는 칸 수)
 const FIELDS = {
-  jeondo: [{ k: 'who', ph: '인도자' }, { k: 'to', ph: '대상' }, { k: 'rel', ph: '관계' }, { k: 't', ph: '내용', area: 1, w: 3 }, { k: 'res', ph: '결과', area: 1, w: 3 }],
-  gido: [{ k: 'who', ph: '인도자' }, { k: 'to', ph: '기도대상' }, { k: 'rel', ph: '관계' }, { k: 't', ph: '내용', area: 1, w: 3 }],
-  sangdam: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 'to', ph: '상담대상', w: 2 }, { k: 't', ph: '내용', area: 1, w: 3 }],
-  simbang: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 'to', ph: '심방대상', w: 2 }, { k: 't', ph: '내용', area: 1, w: 3 }],
-  gita: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 't', ph: '내용', area: 1, w: 2 }]
+  jeondo: [{ k: 'who', ph: '인도자' }, { k: 'to', ph: '대상' }, { k: 'rel', ph: '관계' }, { k: 't', ph: '내용', area: 1, w: 3 }, { k: 'res', ph: '결과', area: 1, w: 3 }, { k: 'memo', ph: '메모', area: 1, w: 3, memo: 1 }],
+  gido: [{ k: 'who', ph: '인도자' }, { k: 'to', ph: '대상' }, { k: 'rel', ph: '관계' }, { k: 't', ph: '내용', area: 1, w: 3 }, { k: 'memo', ph: '메모', area: 1, w: 3, memo: 1 }],
+  sangdam: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 'to', ph: '대상', w: 2 }, { k: 't', ph: '내용', area: 1, w: 3 }, { k: 'memo', ph: '메모', area: 1, w: 3, memo: 1 }],
+  simbang: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 'to', ph: '대상', w: 2 }, { k: 't', ph: '내용', area: 1, w: 3 }, { k: 'memo', ph: '메모', area: 1, w: 3, memo: 1 }],
+  gita: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 't', ph: '내용', area: 1, w: 2 }, { k: 'memo', ph: '메모', area: 1, w: 3, memo: 1 }]
 };
 // 공유 표 칸 (이름, 너비 비율)
 const COLS = {
   jeondo: [['who', '인도자', .13], ['to', '대상', .15], ['rel', '관계', .15], ['t', '내용', .33], ['res', '결과', .24]],
-  gido: [['who', '인도자', .17], ['to', '기도대상', .2], ['rel', '관계', .14], ['t', '내용', .49]],
-  sangdam: [['d', '날짜', .15], ['to', '상담대상', .22], ['t', '내용', .63]],
-  simbang: [['d', '날짜', .15], ['to', '심방대상', .22], ['t', '내용', .63]],
+  gido: [['who', '인도자', .17], ['to', '대상', .2], ['rel', '관계', .14], ['t', '내용', .49]],
+  sangdam: [['d', '날짜', .15], ['to', '대상', .22], ['t', '내용', .63]],
+  simbang: [['d', '날짜', .15], ['to', '대상', .22], ['t', '내용', .63]],
   gita: [['d', '날짜', .15], ['t', '내용', .85]]
 };
 function migrate(d) {
@@ -646,7 +647,7 @@ function saveEnts() {
   const fs = FIELDS[sheetKey];
   const list = [...$('ents').querySelectorAll('.ent')].map(row => {
     const e = {};
-    fs.forEach(fd => { const el = row.querySelector(`[data-k="${fd.k}"]`); const v = fd.sel ? (+el.value || '') : el.value.trim(); if (v !== '') e[fd.k] = v; });
+    fs.forEach(fd => { const el = row.querySelector(`[data-k="${fd.k}"]`); const v = fd.sel ? (+el.value || '') : el.value.replace(/^\s+|\s+$/g, ''); if (v !== '') e[fd.k] = v; });
     return e;
   }).filter(e => fs.some(fd => !fd.sel && e[fd.k]));
   setEntries(sheetKey, list);
@@ -656,7 +657,7 @@ function addEnt(e = {}, focus) {
   const fields = FIELDS[sheetKey].map(fd => {
     const cls = fd.w ? `s${fd.w}` : '';
     if (fd.sel) return `<select data-k="${fd.k}" class="${cls} ${e[fd.k] ? '' : 'empty'}">${dayOpts(e[fd.k])}</select>`;
-    if (fd.area) return `<textarea data-k="${fd.k}" class="${cls}" rows="1" placeholder="${fd.ph}" enterkeyhint="next">${esc(e[fd.k] || '')}</textarea>`;
+    if (fd.area) return `<textarea data-k="${fd.k}" class="${cls}${fd.memo ? ' memo' : ''}" rows="1" placeholder="${fd.ph}">${esc(e[fd.k] || '')}</textarea>`;
     return `<input data-k="${fd.k}" class="${cls}" placeholder="${fd.ph}" value="${esc(e[fd.k] || '')}" enterkeyhint="next">`;
   }).join('');
   row.innerHTML = `<div class="entf">${fields}</div><div class="entm">
@@ -667,7 +668,7 @@ function addEnt(e = {}, focus) {
   boxes.forEach((el, i) => {
     el.oninput = () => { if (el.tagName === 'TEXTAREA') grow(el); saveEnts(); };
     el.onkeydown = ev => {
-      if (ev.key !== 'Enter' || ev.isComposing) return;
+      if (ev.key !== 'Enter' || ev.isComposing || el.tagName === 'TEXTAREA') return; // 긴 칸은 엔터로 문단 바꿈
       ev.preventDefault();
       if (boxes[i + 1]) return boxes[i + 1].focus();
       const next = row.nextElementSibling;
@@ -697,13 +698,14 @@ function closePanel(id) { document.activeElement && document.activeElement.blur 
 // ── 공유: 텍스트 ──
 const ZO = '25조';
 const reportTitle = () => `${ZO} ${fromKey(cur).getMonth() + 1}월`;
+const shareRows = list => (list || []).filter(e => Object.keys(e).some(k => k !== 'memo' && k !== 'd' && e[k]) || e.d);
 const cellText = (e, k) => k === 'd' ? (e.d ? dayLabel(e.d) : '') : (e[k] || '');
 function reportText() {
   const m = repOf(), lines = [`⭐ ${reportTitle()}`];
   ITEMS.forEach(it => {
     const cols = COLS[it.key];
     lines.push('', `■ ${it.label} (${cols.map(c => c[1]).join(' / ')})`);
-    (m[it.key] || []).forEach(e => lines.push('• ' + cols.map(c => cellText(e, c[0]) || '-').join(' / ')));
+    shareRows(m[it.key]).forEach(e => lines.push('• ' + cols.map(c => String(cellText(e, c[0]) || '-').replace(/\s*\n\s*/g, ' ')).join(' / ')));
   });
   return lines.join('\n');
 }
@@ -761,7 +763,7 @@ function drawReport() {
     const cols = COLS[it.key]; let x = X;
     const cx = cols.map(c => { const w = Math.round(CW * c[2]); const o = { k: c[0], name: c[1], x, w }; x += w; return o; });
     cx[cx.length - 1].w = X + CW - cx[cx.length - 1].x;
-    const list = m[it.key] || [];
+    const list = shareRows(m[it.key]);
     const rows = list.map(e => {
       const cells = cx.map(c => wrap(mc, cellText(e, c.k), c.w - PAD * 2));
       return { cells, h: Math.max(MINR, Math.max(1, ...cells.map(l => l.length)) * LH + PAD * 2 - 6) };
@@ -808,7 +810,7 @@ function drawReport() {
       if (i) { ctx.fillStyle = '#EEE6DC'; ctx.fillRect(X, ry, CW, 1.5); }
       ctx.fillStyle = '#3A3129'; ctx.font = f(500, 26);
       r.cells.forEach((lines, ci) => {
-        const c = bk.cx[ci], center = c.k === 'd' || c.k === 'who' || c.k === 'rel';
+        const c = bk.cx[ci], center = c.k !== 't' && c.k !== 'res';
         const sy = ry + (r.h - (lines.length * LH - 6)) / 2 + 22;
         ctx.textAlign = center ? 'center' : 'left';
         lines.forEach((t, j) => ctx.fillText(t, center ? c.x + c.w / 2 : c.x + PAD, sy + j * LH));
