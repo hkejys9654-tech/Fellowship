@@ -136,14 +136,17 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .sheet .done { width: 100%; height: 56px; border-radius: 18px; font-size: calc(13px * var(--fs)); font-weight: 800; color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); box-shadow: 0 8px 18px rgba(130,105,205,.3); flex: none; }
 
 /* 발표 시트 */
-.ents { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-.ent { display: flex; gap: 8px; align-items: flex-start; }
-.ent select { flex: none; width: 84px; height: 44px; border-radius: 14px; border: 1.5px solid #E3DAF7; padding: 0 22px 0 12px; font-family: inherit; font-size: calc(12.5px * var(--fs)); font-weight: 700; color: var(--ink); outline: none; -webkit-appearance: none; appearance: none;
+.ents { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.ent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,.5); border: 1.5px solid #EEE7FB; }
+.ent .s2 { grid-column: span 2; }
+.ent .s3 { grid-column: span 3; }
+.ent select { width: 100%; height: 44px; border-radius: 14px; border: 1.5px solid #E3DAF7; padding: 0 22px 0 12px; font-family: inherit; font-size: calc(12.5px * var(--fs)); font-weight: 700; color: var(--ink); outline: none; -webkit-appearance: none; appearance: none;
   background: rgba(255,255,255,.95) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolyline points='6,9 12,15 18,9' fill='none' stroke='%23b3a8d3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center / 12px; }
 .ent select.empty { color: #c3bbd8; }
-.ent textarea { flex: 1; min-width: 0; min-height: 44px; border-radius: 14px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 11px 14px; font-size: calc(12.5px * var(--fs)); line-height: 1.45; color: var(--ink); resize: none; outline: none; overflow: hidden; display: block; word-break: keep-all; overflow-wrap: anywhere; }
-.ent select:focus, .ent textarea:focus { border-color: #B9A6EC; box-shadow: 0 0 0 4px rgba(185,166,236,.18); }
-.ent textarea::placeholder { color: #c3bbd8; }
+.ent input, .ent textarea { width: 100%; min-width: 0; min-height: 44px; border-radius: 14px; border: 1.5px solid #E3DAF7; background: rgba(255,255,255,.95); padding: 11px 12px; font-size: calc(12.5px * var(--fs)); line-height: 1.45; color: var(--ink); outline: none; display: block; }
+.ent textarea { resize: none; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+.ent input::placeholder, .ent textarea::placeholder { color: #c3bbd8; }
+.ent select:focus, .ent input:focus, .ent textarea:focus { border-color: #B9A6EC; box-shadow: 0 0 0 4px rgba(185,166,236,.18); }
 .addrow { width: 100%; height: 44px; border-radius: 14px; border: 1.5px dashed #CFC2F2; background: rgba(255,255,255,.5); color: #8D75D6; font-weight: 800; font-size: calc(12.5px * var(--fs)); margin: 10px 0 14px; }
 
 /* 명단 시트 */
@@ -280,6 +283,22 @@ let db = { v: 2, members: null, rec: {} };
 try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && s.rec) db = Object.assign(db, s); } catch (e) {}
 if (!Array.isArray(db.members) || !db.members.length) db.members = DEFAULT_MEMBERS.map(m => ({ ...m }));
 // 예전 방식(날짜별 메모)을 달별 발표 줄로 옮김
+// 항목별 칸 (w: 한 줄 3칸 중 차지하는 칸 수)
+const FIELDS = {
+  jeondo: [{ k: 'who', ph: '인도자' }, { k: 'to', ph: '대상', w: 2 }, { k: 't', ph: '내용', area: 1, w: 3 }, { k: 'res', ph: '결과', w: 3 }],
+  gido: [{ k: 'who', ph: '인도자' }, { k: 'to', ph: '기도대상' }, { k: 'rel', ph: '관계' }, { k: 't', ph: '내용', area: 1, w: 3 }],
+  sangdam: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 'to', ph: '상담대상', w: 2 }, { k: 't', ph: '내용', area: 1, w: 3 }],
+  simbang: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 'to', ph: '심방대상', w: 2 }, { k: 't', ph: '내용', area: 1, w: 3 }],
+  gita: [{ k: 'd', ph: '날짜', sel: 1 }, { k: 't', ph: '내용', area: 1, w: 2 }]
+};
+// 공유 표 칸 (이름, 너비 비율)
+const COLS = {
+  jeondo: [['who', '인도자', .16], ['to', '대상', .2], ['t', '내용', .4], ['res', '결과', .24]],
+  gido: [['who', '인도자', .17], ['to', '기도대상', .2], ['rel', '관계', .14], ['t', '내용', .49]],
+  sangdam: [['d', '날짜', .15], ['to', '상담대상', .22], ['t', '내용', .63]],
+  simbang: [['d', '날짜', .15], ['to', '심방대상', .22], ['t', '내용', .63]],
+  gita: [['d', '날짜', .15], ['t', '내용', .85]]
+};
 function migrate(d) {
   d.rep = d.rep && typeof d.rep === 'object' ? d.rep : {};
   Object.entries(d.rec || {}).forEach(([k, r]) => {
@@ -289,6 +308,12 @@ function migrate(d) {
     delete r.m;
     if (!r.p || !r.p.length) delete d.rec[k];
   });
+  // 전도·기도부탁은 날짜 칸이 없어져서, 예전에 고른 날짜는 내용 앞에 붙여 둠
+  Object.entries(d.rep).forEach(([ym, b]) => ['jeondo', 'gido'].forEach(key => (b[key] || []).forEach(e => {
+    if (!e.d) return;
+    const [y, mo] = ym.split('-').map(Number);
+    e.t = `${e.d}(${WD[new Date(y, mo - 1, e.d).getDay()]}) ${e.t || ''}`.trim(); delete e.d;
+  })));
   return d;
 }
 migrate(db);
@@ -498,7 +523,7 @@ function openSheet(k) {
   const it = ITEMS.find(i => i.key === k);
   $('sheetHd').innerHTML = `<span class="dot" style="background:${it.solid}">${svg(it.icon, it.color)}</span>${spaced(it.label)}`;
   const rows = (repOf()[k] || []).slice();
-  while (rows.length < 3) rows.push({ d: '', t: '' });
+  while (rows.length < 3) rows.push({});
   $('ents').innerHTML = '';
   rows.forEach(e => addEnt(e));
   openPanel('sheet');
@@ -512,23 +537,36 @@ function dayOpts(sel) {
 }
 function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 3 + 'px'; }
 function saveEnts() {
-  const list = [...$('ents').querySelectorAll('.ent')].map(r => ({ d: +r.querySelector('select').value || '', t: r.querySelector('textarea').value.trim() })).filter(e => e.t);
+  const fs = FIELDS[sheetKey];
+  const list = [...$('ents').querySelectorAll('.ent')].map(row => {
+    const e = {};
+    fs.forEach(fd => { const el = row.querySelector(`[data-k="${fd.k}"]`); const v = fd.sel ? (+el.value || '') : el.value.trim(); if (v !== '') e[fd.k] = v; });
+    return e;
+  }).filter(e => fs.some(fd => !fd.sel && e[fd.k]));
   setEntries(sheetKey, list);
 }
-function addEnt(e = { d: '', t: '' }, focus) {
+function addEnt(e = {}, focus) {
   const row = document.createElement('div'); row.className = 'ent';
-  row.innerHTML = `<select class="${e.d ? '' : 'empty'}">${dayOpts(e.d)}</select><textarea rows="1" placeholder="내용" enterkeyhint="next">${esc(e.t)}</textarea>`;
-  const sel = row.querySelector('select'), ta = row.querySelector('textarea');
-  sel.onchange = () => { sel.classList.toggle('empty', !sel.value); saveEnts(); };
-  ta.oninput = () => { grow(ta); saveEnts(); };
-  ta.onkeydown = ev => {
-    if (ev.key !== 'Enter' || ev.isComposing) return;
-    ev.preventDefault();
-    const next = row.nextElementSibling;
-    if (next) next.querySelector('textarea').focus(); else addEnt(undefined, true);
-  };
+  row.innerHTML = FIELDS[sheetKey].map(fd => {
+    const cls = fd.w ? `s${fd.w}` : '';
+    if (fd.sel) return `<select data-k="${fd.k}" class="${cls} ${e[fd.k] ? '' : 'empty'}">${dayOpts(e[fd.k])}</select>`;
+    if (fd.area) return `<textarea data-k="${fd.k}" class="${cls}" rows="1" placeholder="${fd.ph}" enterkeyhint="next">${esc(e[fd.k] || '')}</textarea>`;
+    return `<input data-k="${fd.k}" class="${cls}" placeholder="${fd.ph}" value="${esc(e[fd.k] || '')}" enterkeyhint="next">`;
+  }).join('');
+  row.querySelectorAll('select').forEach(sel => sel.onchange = () => { sel.classList.toggle('empty', !sel.value); saveEnts(); });
+  const boxes = [...row.querySelectorAll('input, textarea')];
+  boxes.forEach((el, i) => {
+    el.oninput = () => { if (el.tagName === 'TEXTAREA') grow(el); saveEnts(); };
+    el.onkeydown = ev => {
+      if (ev.key !== 'Enter' || ev.isComposing) return;
+      ev.preventDefault();
+      if (boxes[i + 1]) return boxes[i + 1].focus();
+      const next = row.nextElementSibling;
+      if (next) next.querySelector('input, textarea').focus(); else addEnt(undefined, true);
+    };
+  });
   $('ents').appendChild(row);
-  if (focus) { grow(ta); ta.focus(); const pn = $('sheet').querySelector('.panel'); pn.scrollTop = pn.scrollHeight; }
+  if (focus) { row.querySelectorAll('textarea').forEach(grow); row.querySelector('input, textarea').focus(); const pn = $('sheet').querySelector('.panel'); pn.scrollTop = pn.scrollHeight; }
 }
 
 function openPanel(id) { $(id).classList.add('on'); document.body.style.overflow = 'hidden'; vv(); }
@@ -537,14 +575,17 @@ function closePanel(id) { document.activeElement && document.activeElement.blur 
 // ── 공유: 텍스트 ──
 const ZO = '25조';
 const reportTitle = () => `${ZO} ${fromKey(cur).getMonth() + 1}월`;
+const cellText = (e, k) => k === 'd' ? (e.d ? dayLabel(e.d) : '') : (e[k] || '');
 function reportText() {
   const m = repOf(), lines = [`⭐ ${reportTitle()}`];
   ITEMS.forEach(it => {
-    lines.push('', `■ ${it.label}`);
-    (m[it.key] || []).forEach(e => lines.push(`• ${e.d ? dayLabel(e.d) + ' ' : ''}${e.t}`));
+    const cols = COLS[it.key];
+    lines.push('', `■ ${it.label} (${cols.map(c => c[1]).join(' / ')})`);
+    (m[it.key] || []).forEach(e => lines.push('• ' + cols.map(c => cellText(e, c[0]) || '-').join(' / ')));
   });
   return lines.join('\n');
 }
+
 async function copyText(btn) {
   const t = reportText();
   let ok = false;
@@ -566,7 +607,7 @@ function wrap(ctx, text, maxW) {
   String(text || '').split('\n').forEach(par => {
     par = par.trim(); if (!par) return;
     let line = '';
-    par.split(/(\s+)/).forEach(tok => {
+    par.split(/(\s+)|(?=\()/).forEach(tok => { // 괄호 앞에서도 줄을 바꿀 수 있게
       if (!tok) return;
       const test = line + tok;
       if (ctx.measureText(test).width <= maxW) { line = test; return; }
@@ -582,46 +623,76 @@ function wrap(ctx, text, maxW) {
   return out;
 }
 
-// 공유 이미지: 다른 조와 같은 발표 기본 틀 (카키 제목줄 + 같은 계열 선)
-const THEMES = {
-  A: { top: '#E8E9BF', topH: 0, head: '#E8E9BF', title: '#2F3020', label: '#F6F6E6', labelInk: '#3A3B28', line: '#DDDEB6', outer: '#DDDEB6', radius: 0, zebra: null }
-};
-let THEME = 'A';
-function drawReport(th = THEMES[THEME]) {
-  const m = repOf(), W = 1080, X = 40, TW = W - X * 2, LW = 170, PADY = 28, LH = 50, MINH = 96, TH = 104, IND = 26;
-  const mc = document.createElement('canvas').getContext('2d'); mc.font = f(500, 33);
-  const rows = ITEMS.map(it => {
-    const lines = [];
-    (m[it.key] || []).forEach(e => wrap(mc, `${e.d ? dayLabel(e.d) + ' ' : ''}${e.t}`, TW - LW - 56 - IND).forEach((t, j) => lines.push({ t, first: j === 0 })));
-    return { it, lines, h: Math.max(MINH, lines.length * LH + PADY * 2 - 12) };
+// 공유 이미지: 세로형 — 크림 바탕, 항목마다 색 머리줄 표
+const SEC = { jeondo: '#A47857', gido: '#7B8269', sangdam: '#7F8EA2', simbang: '#A8875B', gita: '#9A7964' };
+function drawReport() {
+  const m = repOf(), W = 1080, X = 62, CW = W - X - 48, HH = 52, LH = 38, PAD = 16, MINR = 64, EMPTY = 84;
+  const x0 = fromKey(cur), y0 = x0.getFullYear(), mo = x0.getMonth() + 1, last = new Date(y0, mo, 0).getDate();
+  const mc = document.createElement('canvas').getContext('2d'); mc.font = f(500, 26);
+  const blocks = ITEMS.map(it => {
+    const cols = COLS[it.key]; let x = X;
+    const cx = cols.map(c => { const w = Math.round(CW * c[2]); const o = { k: c[0], name: c[1], x, w }; x += w; return o; });
+    cx[cx.length - 1].w = X + CW - cx[cx.length - 1].x;
+    const list = m[it.key] || [];
+    const rows = list.map(e => {
+      const cells = cx.map(c => wrap(mc, cellText(e, c.k), c.w - PAD * 2));
+      return { cells, h: Math.max(MINR, Math.max(1, ...cells.map(l => l.length)) * LH + PAD * 2 - 6) };
+    });
+    const bodyH = rows.length ? rows.reduce((a, r) => a + r.h, 0) : EMPTY;
+    return { it, cx, rows, n: list.length, bodyH, h: 52 + HH + bodyH };
   });
-  const top = 40, tableH = th.topH + TH + rows.reduce((a, r) => a + r.h, 0), H = top + tableH + 40;
+  const head = 250, GAP = 46, H = head + blocks.reduce((a, b) => a + b.h + GAP, 0) + 20;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-  ctx.save(); rr(ctx, X, top, TW, tableH, th.radius || 0.01); ctx.clip();
-  ctx.fillStyle = th.top; ctx.fillRect(X, top, TW, th.topH);
-  ctx.fillStyle = th.head; ctx.fillRect(X, top + th.topH, TW, TH);
-  ctx.fillStyle = th.title; ctx.font = f(800, 52); ctx.fillText(reportTitle(), X + 30, top + th.topH + TH / 2 + 18);
-  let y = top + th.topH + TH;
-  rows.forEach((r, i) => {
-    if (th.zebra && i % 2) { ctx.fillStyle = th.zebra; ctx.fillRect(X, y, TW, r.h); }
-    ctx.fillStyle = th.label; ctx.fillRect(X, y, LW, r.h);
-    ctx.fillStyle = th.line; ctx.fillRect(X, y, TW, 2);
-    ctx.fillStyle = th.labelInk; ctx.font = f(800, 32); ctx.textAlign = 'center';
-    ctx.fillText(spaced(r.it.label), X + LW / 2, y + r.h / 2 + 11); ctx.textAlign = 'left';
-    ctx.fillStyle = '#1f1f1a'; ctx.font = f(500, 33);
-    const startY = y + (r.h - (r.lines.length * LH - 12)) / 2 + 25;
-    r.lines.forEach((l, j) => {
-      const by = startY + j * LH;
-      if (l.first) { ctx.beginPath(); ctx.arc(X + LW + 34, by - 11, 4.5, 0, Math.PI * 2); ctx.fill(); }
-      ctx.fillText(l.t, X + LW + 28 + IND, by);
+  ctx.fillStyle = '#FFF9F3'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#A47857'; ctx.fillRect(0, 0, 14, H);
+  // 머리말
+  ctx.fillStyle = '#8A6E57'; ctx.font = f(700, 24); ctx.fillText('25구역 어머니회', X, 78);
+  ctx.fillStyle = '#3D3128'; ctx.font = f(800, 68); ctx.fillText(reportTitle(), X - 2, 158);
+  const pd = n => String(n).padStart(2, '0');
+  ctx.fillStyle = '#8A7B6E'; ctx.font = f(500, 24); ctx.fillText('활동 기간', X, 206);
+  const lw = ctx.measureText('활동 기간').width;
+  ctx.fillStyle = '#3D3128'; ctx.font = f(700, 24); ctx.fillText(`${y0}.${pd(mo)}.01 ~ ${y0}.${pd(mo)}.${pd(last)}`, X + lw + 14, 206);
+  ctx.fillStyle = '#E6DCD0'; ctx.fillRect(X, 232, CW, 2);
+  // 항목 표
+  let y = head + 20;
+  blocks.forEach(bk => {
+    const col = SEC[bk.it.key];
+    ctx.fillStyle = col; ctx.fillRect(X, y, 8, 36);
+    ctx.fillStyle = '#3D3128'; ctx.font = f(800, 34); ctx.fillText(bk.it.label, X + 22, y + 31);
+    const nw = ctx.measureText(bk.it.label).width;
+    ctx.fillStyle = '#9A8C80'; ctx.font = f(500, 24); ctx.fillText(`${bk.n}건`, X + 22 + nw + 14, y + 30);
+    const ty = y + 52;
+    // 머리줄
+    ctx.fillStyle = col; ctx.fillRect(X, ty, CW, HH);
+    ctx.fillStyle = '#fff'; ctx.font = f(700, 23);
+    bk.cx.forEach((c, i) => {
+      const center = c.k === 'd' || c.k === 'who' || c.k === 'rel';
+      ctx.textAlign = center ? 'center' : 'left';
+      ctx.fillText(c.name, center ? c.x + c.w / 2 : c.x + PAD, ty + HH / 2 + 8);
+      if (i) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(c.x, ty, 1.5, HH); ctx.fillStyle = '#fff'; }
     });
-    y += r.h;
+    ctx.textAlign = 'left';
+    // 본문
+    const by = ty + HH;
+    ctx.fillStyle = '#fff'; ctx.fillRect(X, by, CW, bk.bodyH);
+    let ry = by;
+    bk.rows.forEach((r, i) => {
+      if (i) { ctx.fillStyle = '#EEE6DC'; ctx.fillRect(X, ry, CW, 1.5); }
+      ctx.fillStyle = '#3A3129'; ctx.font = f(500, 26);
+      r.cells.forEach((lines, ci) => {
+        const c = bk.cx[ci], center = c.k === 'd' || c.k === 'who' || c.k === 'rel';
+        const sy = ry + (r.h - (lines.length * LH - 6)) / 2 + 22;
+        ctx.textAlign = center ? 'center' : 'left';
+        lines.forEach((t, j) => ctx.fillText(t, center ? c.x + c.w / 2 : c.x + PAD, sy + j * LH));
+      });
+      ctx.textAlign = 'left';
+      ry += r.h;
+    });
+    ctx.fillStyle = '#EEE6DC'; bk.cx.slice(1).forEach(c => ctx.fillRect(c.x, by, 1.5, bk.bodyH));
+    ctx.strokeStyle = '#E3D9CE'; ctx.lineWidth = 1.5; ctx.strokeRect(X + .75, ty + .75, CW - 1.5, HH + bk.bodyH - 1.5);
+    y += bk.h + GAP;
   });
-  ctx.fillStyle = th.line; ctx.fillRect(X + LW, top + th.topH + TH, 2, y - (top + th.topH + TH));
-  ctx.restore();
-  rr(ctx, X + 1, top + 1, TW - 2, tableH - 2, th.radius || 0.01); ctx.strokeStyle = th.outer; ctx.lineWidth = 2; ctx.stroke();
   return cv;
 }
 // 이미지는 미리 만들어 두고, 버튼을 누르면 바로 공유창(카톡 등)을 띄움
