@@ -163,7 +163,8 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .entm button:disabled { opacity: .3; }
 .entm svg { width: 14px; height: 14px; fill: none; stroke: #8D75D6; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .ents.edit:not(.one) .entm { display: flex; animation: fade .2s ease; }
-.editbtn { margin-left: auto; height: 34px; padding: 0 14px; border-radius: 99px; font-size: calc(12px * var(--fs)); font-weight: 800; color: #7c66c8; background: rgba(255,255,255,.85); border: 1.5px solid #E0D6F8; }
+.editbtn { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #8D75D6; background: rgba(255,255,255,.85); border: 1.5px solid #E0D6F8; transition: background .2s, color .2s; }
+.editbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .editbtn.on { color: #fff; background: linear-gradient(140deg, var(--lav1), var(--lav2)); border-color: transparent; }
 .ent.moved { animation: pop .3s ease; }
 .ent .s2 { grid-column: span 2; }
@@ -265,7 +266,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 <div class="sheet" id="sheet">
   <div class="bd" data-act="close"></div>
   <div class="panel glass">
-    <div class="hd"><span id="sheetHd" style="display:flex;align-items:center;gap:10px"></span><button class="editbtn" id="editBtn" hidden>수정</button></div>
+    <div class="hd"><span id="sheetHd" style="display:flex;align-items:center;gap:10px"></span><button class="editbtn" id="editBtn" aria-label="순서 바꾸기" hidden><svg viewBox="0 0 24 24"><path d="M8 4v16M4.5 7.5 8 4l3.5 3.5"/><path d="M16 20V4M12.5 16.5 16 20l3.5-3.5"/></svg></button></div>
     <div class="ents" id="ents"></div>
     <button class="addrow" data-act="addrow">+ 추가</button>
     <button class="done" data-act="close">완료</button>
@@ -697,7 +698,7 @@ function refreshMoves() {
   const rows = [...$('ents').querySelectorAll('.ent')];
   $('ents').classList.toggle('one', rows.length < 2);
   const eb = $('editBtn'), on = $('ents').classList.contains('edit');
-  eb.hidden = rows.length < 2; eb.classList.toggle('on', on); eb.textContent = on ? '수정 끝' : '수정';
+  eb.hidden = rows.length < 2; eb.classList.toggle('on', on);
   rows.forEach((r, i) => { r.querySelector('[data-mv="-1"]').disabled = i === 0; r.querySelector('[data-mv="1"]').disabled = i === rows.length - 1; });
 }
 
