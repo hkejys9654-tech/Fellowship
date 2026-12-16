@@ -39,7 +39,18 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .top h1 { font-size: calc(22px * var(--fs)); font-weight: 800; letter-spacing: -.6px; margin-top: 2px; }
 .tr { display: flex; gap: 8px; align-items: center; flex: none; }
 .date { position: relative; flex: none; font-size: calc(11.5px * var(--fs)); font-weight: 700; padding: 9px 15px; border-radius: 99px; color: #6c5ca6; overflow: hidden; }
-.date input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 16px; }
+.calhd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.calhd b { font-size: calc(15px * var(--fs)); font-weight: 800; }
+.calhd button { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.85); border: 1.5px solid #E6DEF8; color: #8D75D6; display: flex; align-items: center; justify-content: center; }
+.calhd svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 6px; }
+.calgrid .wd { text-align: center; font-size: calc(10.5px * var(--fs)); font-weight: 800; color: var(--sub); padding: 2px 0 6px; }
+.calgrid button { position: relative; aspect-ratio: 1; border-radius: 50%; font-size: calc(13.5px * var(--fs)); font-weight: 500; color: #c6bfd9; }
+.calgrid button.w { color: #3d3358; font-weight: 800; }
+.calgrid button.w::after { content: ''; position: absolute; bottom: 12%; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #9C85DC; }
+.calgrid button.today { box-shadow: inset 0 0 0 1.5px #C2B0F1; }
+.calgrid button.sel { background: linear-gradient(140deg, var(--lav1), var(--lav2)); color: #fff; box-shadow: 0 4px 12px rgba(130,105,205,.3); }
+.calgrid button.sel::after { background: #fff; }
 .pen { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #7c66c8; }
 .pen svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -203,7 +214,7 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
   <header class="top">
     <div><small>25구역 어머니회</small></div>
     <div class="tr">
-      <label class="date glass" id="dateBox"><span id="dateText"></span><input type="date" id="dateInput"></label>
+      <button class="date glass" id="dateBox" data-act="cal"><span id="dateText"></span></button>
       <button class="pen glass" id="penBtn" data-act="roster" aria-label="명단"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
     </div>
   </header>
@@ -270,6 +281,15 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
     <div class="ents" id="ents"></div>
     <button class="addrow" data-act="addrow">+ 추가</button>
     <button class="done" data-act="close">완료</button>
+  </div>
+</div>
+
+<!-- 날짜 고르기 -->
+<div class="sheet" id="cal">
+  <div class="bd" data-act="calclose"></div>
+  <div class="panel glass">
+    <div class="calhd"><button data-act="calprev" aria-label="이전 달"><svg viewBox="0 0 24 24"><polyline points="15,6 9,12 15,18"/></svg></button><b id="calTitle"></b><button data-act="calnext" aria-label="다음 달"><svg viewBox="0 0 24 24"><polyline points="9,6 15,12 9,18"/></svg></button></div>
+    <div class="calgrid" id="calGrid"></div>
   </div>
 </div>
 
@@ -945,7 +965,28 @@ function go(t) {
   if (t === 'set') { renderFontSel(); renderBgSel(); }
   window.scrollTo(0, 0);
 }
-function setDate(k) { cur = k; $('dateText').textContent = shortDate(k); $('dateInput').value = k; }
+function setDate(k) { cur = k; $('dateText').textContent = shortDate(k); }
+// 날짜 고르기: 쓴 날만 진하게 (출석·기록 탭은 출석한 날, 나머지는 발표를 쓴 날)
+let calYM = [2026, 11];
+function writtenDays() {
+  const set = new Set();
+  if (tab === 'att' || tab === 'log') Object.entries(db.rec).forEach(([k, r]) => { if (r.p && r.p.length) set.add(k); });
+  else Object.values(db.rep).forEach(b => Object.values(b).forEach(list => (list || []).forEach(e => e.w && set.add(e.w))));
+  return set;
+}
+function renderCal() {
+  const [y, m] = calYM, first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate(), w = writtenDays(), today = toKey(new Date());
+  $('calTitle').textContent = `${y}년 ${m + 1}월`;
+  let h = WD.map(d => `<div class="wd">${d}</div>`).join('') + '<div></div>'.repeat(first);
+  for (let d = 1; d <= last; d++) {
+    const k = `${y}-${pad(m + 1)}-${pad(d)}`;
+    h += `<button data-day="${k}" class="${w.has(k) ? 'w ' : ''}${k === cur ? 'sel ' : ''}${k === today ? 'today' : ''}">${d}</button>`;
+  }
+  $('calGrid').innerHTML = h;
+  $('calGrid').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { setDate(b.dataset.day); closePanel('cal'); go(tab); });
+}
+function openCal() { const d = fromKey(cur); calYM = [d.getFullYear(), d.getMonth()]; renderCal(); openPanel('cal'); }
+function shiftCal(n) { let [y, m] = calYM; m += n; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } calYM = [y, m]; renderCal(); }
 
 // 키보드가 올라와도 창이 가려지지 않게
 function vv() {
@@ -957,7 +998,6 @@ function vv() {
 if (window.visualViewport) { visualViewport.addEventListener('resize', vv); visualViewport.addEventListener('scroll', vv); }
 
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
-$('dateInput').addEventListener('change', e => { if (e.target.value) { setDate(e.target.value); go(tab); } });
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
@@ -967,6 +1007,10 @@ document.addEventListener('click', e => {
   if (act === 'import') $('importFile').click();
   if (act === 'close') { closePanel('sheet'); renderTiles(); }
   if (act === 'addrow') addEnt(undefined, true);
+  if (act === 'cal') openCal();
+  if (act === 'calclose') closePanel('cal');
+  if (act === 'calprev') shiftCal(-1);
+  if (act === 'calnext') shiftCal(1);
   if (act === 'roster') { renderRoster(); openPanel('roster'); }
   if (act === 'add') addMember();
   if (act === 'rclose') { const nv = $('newName').value.trim(); if (nv) addMember(); closePanel('roster'); $('newName').value = ''; sortMembers(); persist(); layoutBouquet(); }
