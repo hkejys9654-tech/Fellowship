@@ -647,6 +647,12 @@ function wrap(ctx, text, maxW) {
 }
 
 // 공유 이미지: 세로형 — 크림 바탕, 항목마다 색 머리줄 표
+function spacedText(ctx, t, cx, y, gap) {
+  const ch = [...t], ws = ch.map(c => ctx.measureText(c).width), tot = ws.reduce((a, b) => a + b, 0) + gap * (ch.length - 1);
+  const al = ctx.textAlign; ctx.textAlign = 'left';
+  let x = cx - tot / 2; ch.forEach((c, i) => { ctx.fillText(c, x, y); x += ws[i] + gap; });
+  ctx.textAlign = al;
+}
 const SEC = { jeondo: '#A47857', gido: '#7B8269', sangdam: '#7F8EA2', simbang: '#A8875B', gita: '#9A7964' };
 function drawReport() {
   const m = repOf(), W = 1080, X = 62, CW = W - X - 48, HH = 52, LH = 38, PAD = 16, MINR = 64, EMPTY = 84;
@@ -689,10 +695,9 @@ function drawReport() {
     // 머리줄
     ctx.fillStyle = col; ctx.fillRect(X, ty, CW, HH);
     ctx.fillStyle = '#fff'; ctx.font = f(700, 23);
+    ctx.textAlign = 'center';
     bk.cx.forEach((c, i) => {
-      const center = c.k === 'd' || c.k === 'who' || c.k === 'rel';
-      ctx.textAlign = center ? 'center' : 'left';
-      ctx.fillText(c.name, center ? c.x + c.w / 2 : c.x + PAD, ty + HH / 2 + 8);
+      spacedText(ctx, c.name, c.x + c.w / 2, ty + HH / 2 + 8, 10); // 칸 이름: 가운데, 한 글자씩 띄움
       if (i) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(c.x, ty, 1.5, HH); ctx.fillStyle = '#fff'; }
     });
     ctx.textAlign = 'left';
