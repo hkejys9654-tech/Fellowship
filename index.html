@@ -170,6 +170,12 @@ button { font-family: inherit; border: none; background: none; color: inherit; c
 .ents { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
 .ent { display: flex; gap: 6px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,.5); border: 1.5px solid #EEE7FB; transition: transform .2s ease; }
 .entf { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.entside { flex: none; width: 30px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.delent { width: 30px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #D58AAE; background: rgba(255,255,255,.85); border: 1.5px solid #F2DDE7; transition: background .2s, color .2s; }
+.delent svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.delent.ask { background: #E79AB9; color: #fff; border-color: transparent; animation: pop .28s ease; }
+.ent.bye { animation: bye .22s ease forwards; }
+@keyframes bye { to { opacity: 0; transform: scale(.95); } }
 .entm { flex: none; width: 30px; display: none; flex-direction: column; justify-content: center; gap: 6px; }
 .entm button { width: 30px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.85); border: 1.5px solid #E6DEF8; display: flex; align-items: center; justify-content: center; }
 .entm button:disabled { opacity: .3; }
@@ -697,9 +703,18 @@ function addEnt(e = {}, focus) {
     if (fd.area) return `<textarea data-k="${fd.k}" class="${cls}${fd.memo ? ' memo' : ''}" rows="1" placeholder="${fd.ph}">${esc(e[fd.k] || '')}</textarea>`;
     return `<input data-k="${fd.k}" class="${cls}" placeholder="${fd.ph}" value="${esc(e[fd.k] || '')}" enterkeyhint="next">`;
   }).join('');
-  row.innerHTML = `<div class="entf">${fields}</div><div class="entm">
+  row.innerHTML = `<div class="entf">${fields}</div><div class="entside">
+    <button class="delent" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>
+    <div class="entm">
     <button data-mv="-1" aria-label="위로"><svg viewBox="0 0 24 24"><polyline points="6,15 12,9 18,15"/></svg></button>
-    <button data-mv="1" aria-label="아래로"><svg viewBox="0 0 24 24"><polyline points="6,9 12,15 18,9"/></svg></button></div>`;
+    <button data-mv="1" aria-label="아래로"><svg viewBox="0 0 24 24"><polyline points="6,9 12,15 18,9"/></svg></button></div></div>`;
+  // 삭제: 한 번 누르면 분홍색, 3초 안에 한 번 더 누르면 지움
+  const del = row.querySelector('.delent');
+  del.onclick = () => {
+    if (!del.classList.contains('ask')) { del.classList.add('ask'); clearTimeout(del._t); del._t = setTimeout(() => del.classList.remove('ask'), 3000); return; }
+    row.classList.add('bye');
+    setTimeout(() => { row.remove(); if (!$('ents').children.length) addEnt(); refreshMoves(); saveEnts(); }, 200);
+  };
   row.querySelectorAll('select').forEach(sel => sel.onchange = () => { sel.classList.toggle('empty', !sel.value); saveEnts(); });
   const boxes = [...row.querySelectorAll('input, textarea')];
   boxes.forEach((el, i) => {
